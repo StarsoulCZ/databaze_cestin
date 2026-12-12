@@ -213,7 +213,7 @@ html.static .adm{display:none!important}
 }
 </style>
 <script>window.DB_STATIC=true;</script>
-<script src="data.js?v=1a443cf61166"></script>
+<script src="data.js?v=8b12e5b08020"></script>
 <meta name="description" content="Přehled českých a slovenských překladů her z komunitních webů – na jednom místě, s odkazy na zdroje.">
 </head>
 <body>
@@ -990,7 +990,7 @@ function renderSources(){
       <label>Větev<input name="web_github_branch" value="${esc(st.web_github_branch||"main")}"></label>
       <label>Token GitHubu (jen pro tento repozitář)<input name="web_github_token" type="password" autocomplete="off" value="${esc(st.web_github_token||"")}"></label>
       <label>Název stránky<input name="web_title" value="${esc(st.web_title||"Databáze češtin")}"></label>
-      <label title="Kód webu na goatcounter.com – počitadlo návštěv bez cookies. Prázdné = bez počitadla.">Počitadlo návštěv (kód GoatCounter)<input name="web_counter" value="${esc(st.web_counter||"")}" placeholder="např. databazecestin"></label>
+      <label title="Kód webu na goatcounter.com – počitadlo návštěv bez cookies. Prázdné = bez počitadla.">Počitadlo návštěv (kód GoatCounter)<input name="web_counter" value="${esc(st.web_counter||"")}" placeholder="např. databaze-cestin (nebo vlož celý skript)"></label>
       <label class="chk" style="align-self:end;display:flex;flex-direction:row;align-items:center;gap:8px;padding-bottom:8px"><input type="checkbox" id="webAuto" ${st.web_auto==="1"?"checked":""}> Zveřejnit automaticky po každé kontrole</label>
     </form>
     <p><button class="btn primary" id="webSave">Uložit</button>
