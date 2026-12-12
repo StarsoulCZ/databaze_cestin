@@ -1,0 +1,1225 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Databáze češtin</title>
+<style>
+:root{
+  --bg:#0f1218; --panel:#161b24; --panel2:#1c2330; --line:#2a3342; --text:#e6e9ef; --muted:#8b95a7;
+  --accent:#3b82c4; --accent2:#d7141a; --ok:#2fa36b; --warn:#e0a526; --ai:#e27a2b; --aiplus:#d9a33a;
+  --rev:#c9b84a; --dub:#9b6ad6; --none:#5d6778; --chip:#222a38; --shadow:0 6px 24px rgba(0,0,0,.35);
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    --bg:#f4f6f9; --panel:#ffffff; --panel2:#f0f3f7; --line:#dde3ea; --text:#1b2330; --muted:#647083;
+    --chip:#eef1f5; --shadow:0 6px 24px rgba(20,30,50,.10); color-scheme:light;
+  }
+}
+:root[data-theme="light"]{
+  --bg:#f4f6f9; --panel:#ffffff; --panel2:#f0f3f7; --line:#dde3ea; --text:#1b2330; --muted:#647083;
+  --chip:#eef1f5; --shadow:0 6px 24px rgba(20,30,50,.10); color-scheme:light;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+button,input,select{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:20;background:var(--panel);border-bottom:1px solid var(--line);box-shadow:var(--shadow)}
+.top{display:flex;align-items:center;gap:14px;padding:10px 18px;flex-wrap:wrap}
+.sgdb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin:8px 0;max-height:420px;overflow:auto}
+.sgdb-item{padding:0;border:2px solid transparent;border-radius:6px;background:var(--panel2);cursor:pointer;aspect-ratio:2/3;overflow:hidden}
+.sgdb-item:hover{border-color:var(--accent)}.sgdb-item img{width:100%;height:100%;object-fit:cover;display:block}
+.ver{font-size:11px;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:1px 6px;letter-spacing:0}
+.appfoot{text-align:center;color:var(--muted);font-size:12px;padding:18px 16px 26px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:.2px}
+.flag{width:28px;height:19px;border-radius:3px;background:linear-gradient(#fff 0 50%,#d7141a 50%);position:relative;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.flag:after{content:"";position:absolute;left:0;top:0;border-left:15px solid #11457e;border-top:9.5px solid transparent;border-bottom:9.5px solid transparent}
+.status{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:13px}
+.pill{padding:4px 10px;border-radius:99px;background:var(--chip);border:1px solid var(--line);white-space:nowrap}
+.pill.run{border-color:var(--accent);color:var(--text)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px}
+.run .dot{background:var(--accent);animation:pulse 1s infinite alternate}
+@keyframes pulse{to{opacity:.3}}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.danger:hover{border-color:var(--accent2);color:var(--accent2)}
+.btn.small{padding:3px 8px;font-size:12px}
+nav.tabs{display:flex;gap:2px;padding:0 12px;overflow-x:auto}
+nav.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:9px 14px;cursor:pointer;color:var(--muted);white-space:nowrap}
+nav.tabs button.on{color:var(--text);border-bottom-color:var(--accent2)}
+nav.tabs .n{font-size:12px;background:var(--chip);border-radius:99px;padding:1px 7px;margin-left:5px}
+main{padding:14px 18px 40px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.filters input[type=search]{flex:1 1 260px;min-width:200px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+.filters select{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 8px;max-width:220px}
+.chk{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:13px;user-select:none}
+.layout{display:grid;grid-template-columns:270px 1fr;gap:14px;align-items:start}
+.side{background:var(--panel);border:1px solid var(--line);border-radius:10px;position:sticky;top:110px;max-height:calc(100vh - 130px);display:flex;flex-direction:column}
+.side h3{margin:0;padding:10px 12px 6px;font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
+.side input[type=text]{margin:0 10px 8px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+.side ul{list-style:none;margin:0;padding:0 4px 8px;overflow:auto}
+.side li{display:flex;justify-content:space-between;gap:6px;padding:4px 8px;border-radius:6px;cursor:pointer}
+.sidechk{display:flex;flex-wrap:nowrap;gap:10px;padding:0 10px 8px;white-space:nowrap}
+.side li.sep{padding:0;margin:4px 8px;height:1px;background:var(--line);cursor:default}
+.side li:hover{background:var(--panel2)} .side li.on{background:var(--accent);color:#fff}
+.side li span:last-child{color:var(--muted);font-size:12px} .side li.on span:last-child{color:#fff}
+@media (max-width:900px){.layout{grid-template-columns:1fr}.side{position:static;max-height:230px}}
+.list{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.row{display:grid;grid-template-columns:minmax(220px,2.2fr) minmax(150px,1.3fr) 150px 150px 118px;gap:12px;align-items:center;padding:9px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.row:hover{background:var(--panel2)}
+.wslist{display:flex;flex-direction:column;gap:8px}
+.wsitem{display:grid;grid-template-columns:96px 1fr auto;gap:12px;align-items:start;padding:8px;border:1px solid var(--line);border-radius:10px}
+.wsitem img{width:96px;height:96px;object-fit:cover;border-radius:6px;background:var(--panel2)}
+.wsbtn{display:flex;flex-direction:column;gap:6px}
+#wsBox{scroll-margin-top:170px}
+.row.sel{background:color-mix(in srgb,var(--accent) 16%,transparent);box-shadow:inset 4px 0 0 var(--accent)}
+.row.sel:hover{background:color-mix(in srgb,var(--accent) 22%,transparent)}
+.row.head .sh{cursor:pointer;user-select:none} .row.head .sh:hover{color:var(--text)}
+.row.head{cursor:default;background:var(--panel2);font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;position:sticky;top:0}
+@media (max-width:1100px){.row{grid-template-columns:1fr 1fr}.row .c3,.row .c4,.row .c5{display:none}.row.head{display:none}}
+.title{font-weight:600}
+.sub{color:var(--muted);font-size:12px;margin-top:2px}
+.badge{display:inline-block;font-size:11px;font-weight:600;padding:2px 7px;border-radius:5px;background:var(--chip);border:1px solid var(--line);margin:1px 3px 1px 0;white-space:nowrap}
+.m-rucni{background:rgba(47,163,107,.16);border-color:rgba(47,163,107,.5);color:#38b878}
+.m-ai{background:rgba(226,122,43,.16);border-color:rgba(226,122,43,.55);color:#ec8a3d}
+.m-ai_korekce{background:rgba(217,163,58,.14);border-color:rgba(217,163,58,.5);color:#dcae4a}
+.m-ai_revize{background:rgba(201,184,74,.14);border-color:rgba(201,184,74,.5);color:#c9b84a}
+.m-dabing{background:rgba(155,106,214,.15);border-color:rgba(155,106,214,.5);color:#ad82e2}
+.m-ai_dabing{background:rgba(155,106,214,.15);border-color:rgba(226,122,43,.55);color:#e08a6a}
+.m-none{color:var(--muted)}
+.heur{border-style:dashed}
+.archinfo{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;margin-bottom:12px;border-radius:10px;
+  background:rgba(59,130,196,.10);border:1px solid rgba(59,130,196,.4);font-size:13.5px}
+.f-gone{background:rgba(139,149,167,.15);border-color:rgba(139,149,167,.5);color:var(--muted)}
+.f-ok{background:rgba(47,163,107,.16);border-color:rgba(47,163,107,.5);color:#38b878}
+.f-part{background:rgba(224,165,38,.14);border-color:rgba(224,165,38,.5);color:var(--warn)}
+.f-bad{background:rgba(215,20,26,.15);border-color:rgba(215,20,26,.55);color:#ec5a5f}
+.f-alert{background:rgba(226,122,43,.16);border-color:rgba(226,122,43,.6);color:#ec8a3d}
+.fbtns{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.fbtns .btn.on{border-color:var(--accent);background:var(--accent);color:#fff}
+.star{background:none;border:0;cursor:pointer;font-size:16px;line-height:1;padding:0 6px 0 0;color:var(--muted);vertical-align:-1px}
+.star:hover{color:#f5c518}.star.on{color:#f5c518}.star.big{font-size:22px}
+.new{background:var(--accent2);border-color:var(--accent2);color:#fff}
+.src{color:var(--muted)}
+.prog{height:5px;background:var(--chip);border-radius:3px;overflow:hidden;margin-top:4px;max-width:140px}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#5fb0ff)}
+.more{padding:12px;text-align:center}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.card h4{margin:0 0 6px;font-size:15px}
+.card .note{color:var(--muted);font-size:12.5px;margin-top:6px;max-height:5.5em;overflow:hidden}
+.votes{float:right;font-weight:700;color:var(--warn)}
+table.t{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+table.t th,table.t td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.t th{background:var(--panel2);font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+section.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+section.box h2{margin:0 0 10px;font-size:15px}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px 14px}
+.form{align-items:end}
+.form label{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;font-size:12.5px;color:var(--muted);min-width:0}
+.form input,.form select{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:7px 9px;color:var(--text)}
+.ok{color:var(--ok)} .err{color:var(--accent2)} .warn{color:var(--warn)}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(520px,100vw);background:var(--panel);border-left:1px solid var(--line);box-shadow:var(--shadow);z-index:50;transform:translateX(100%);transition:transform .18s;overflow:auto;padding:18px 20px}
+.drawer.open{transform:none}
+.drawer h2{margin:0 30px 4px 0;font-size:19px}
+.drawer .x{position:absolute;right:14px;top:12px;font-size:22px;background:none;border:0;cursor:pointer;color:var(--muted)}
+.kv{display:grid;grid-template-columns:130px 1fr;gap:6px 10px;margin:14px 0}
+.kv div:nth-child(odd){color:var(--muted)}
+/* náhledy: vždy rámeček 2:3; obrázek se nikdy neořezává – celý se vejde (contain) a zbytek
+   rámečku vyplní jeho rozmazaná kopie. Velikost se řídí šířkou okna (rozlišením monitoru). */
+.ib{position:relative;overflow:hidden;aspect-ratio:2/3;background:var(--panel2)}
+.ib img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ib .bg{object-fit:cover;filter:blur(14px) brightness(.55) saturate(1.2);transform:scale(1.25)}
+.ib .fg{object-fit:contain}
+.ib.portrait .bg{display:none}.ib.portrait .fg{object-fit:cover}
+.cover{width:clamp(180px,22vw,440px);max-width:100%;border-radius:8px;margin:8px 0}
+.thumb{width:clamp(36px,2.9vw,72px);border-radius:4px;float:left;margin-right:10px}
+.hint{color:var(--muted);font-size:12.5px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:9px;box-shadow:var(--shadow);z-index:60;display:none}
+.also a{margin-right:8px}
+.also-b{cursor:pointer}.also-b:hover{border-color:var(--accent)}
+.gsw{margin:6px 0 4px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel2)}
+.gsw-head{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.gsw-list{display:flex;flex-direction:column;gap:3px}.gsw-item{font:inherit;font-size:12px;text-align:left;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:3px 8px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gsw-item.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+#banner .warnbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 18px;background:rgba(224,165,38,.13);
+  border-top:1px solid rgba(224,165,38,.45);font-size:13.5px}
+#banner .warnbar b{color:var(--warn)}
+.keyrow{display:flex;gap:6px;align-items:center}.keyrow input{flex:1;min-width:0}
+.mf-toggle{display:none}
+html.static .adm{display:none!important}
+.srcpick{position:relative}
+.srcpick summary{list-style:none;cursor:pointer}
+.srcpick summary::-webkit-details-marker{display:none}
+.srclist{position:absolute;z-index:30;top:calc(100% + 4px);left:0;min-width:240px;max-height:60vh;overflow:auto;padding:10px 12px;
+  background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:4px}
+@media (max-width:720px){.srclist{position:static;box-shadow:none;margin-top:6px}.srcpick{flex:1 1 100%}}
+/* ---------- mobil / úzké okno ---------- */
+@media (max-width:720px){
+  body{font-size:15px}
+  .top{padding:8px 12px;gap:8px}
+  .logo{font-size:15px;gap:8px;flex:1 1 auto;min-width:0}
+  .logo .ver{display:none}                                   /* verze je i v patičce */
+  #btnScan{padding:6px 10px}
+  .status{order:3;width:100%;margin-left:0;font-size:12px;gap:6px}
+  .status .pill{padding:3px 8px}
+  nav.tabs{padding:0 4px}
+  nav.tabs button{padding:9px 10px}
+  #banner .warnbar{padding:8px 12px;font-size:13px}
+  main{padding:10px 10px 30px}
+  input,select,textarea{font-size:16px}                     /* iOS jinak při psaní přibližuje stránku */
+  .btn{min-height:36px}
+  .btn.small{min-height:32px;padding:5px 10px}
+  /* filtry: hledání + tlačítko „Filtry“; ostatní až po rozbalení */
+  .filters{gap:6px}
+  .listfilters input[type=search]{flex:1 1 auto;min-width:0}
+  .mf-toggle{display:inline-block}
+  body:not(.mf-open) .listfilters > :not(#fq):not(#fToggle){display:none}
+  body.mf-open .listfilters select,body.mf-open .listfilters .btn:not(#fToggle){flex:1 1 calc(50% - 6px);max-width:none}
+  body.mf-open .listfilters .chk{flex:1 1 100%}
+  .layout{grid-template-columns:1fr;gap:10px}
+  body:not(.mf-open) .layout .side{display:none}
+  .side{position:static;max-height:55vh}
+  /* řádky seznamu → karty */
+  .row,.row.head{display:flex;flex-wrap:wrap;gap:4px 8px;padding:10px 12px}
+  .row.head{display:none}
+  .row .c1{flex:1 1 100%;min-width:0}
+  .row .c2{flex:1 1 100%;font-size:12.5px;color:var(--muted)}
+  .row .c3,.row .c4,.row .c5{display:block}
+  .row .c5{margin-left:auto;align-self:center}
+  .row .title{word-break:break-word}
+  .star{font-size:20px;padding-right:8px}
+  /* detail přes celou obrazovku */
+  .drawer{width:100vw;padding:12px 14px 30px;border-left:0}
+  .drawer .x{position:sticky;top:0;float:right;font-size:28px;margin:-4px -6px 0 0;background:var(--panel);border-radius:50%;width:40px;height:40px;z-index:2}
+  .drawer h2{font-size:18px}
+  .kv{grid-template-columns:105px 1fr;gap:5px 8px}
+  .kv > div{min-width:0;overflow-wrap:anywhere}
+  .cover{width:min(60vw,300px)}
+  /* tabulky (zdroje, historie, týmy) – posun do strany místo rozbití stránky */
+  table.t{display:block;overflow-x:auto}
+  table.t th,table.t td{min-width:96px}
+  table.t td a{overflow-wrap:anywhere}
+  section.box{padding:12px}
+  .form{grid-template-columns:1fr}
+  .wsitem{grid-template-columns:64px 1fr}
+  .wsitem img{width:64px;height:64px}
+  .wsbtn{grid-column:1/-1;flex-direction:row}
+  .wsbtn .btn{flex:1}
+  .cards{grid-template-columns:1fr}
+  .toast{left:10px;right:10px;transform:none;text-align:center}
+}
+</style>
+<script>window.DB_STATIC=true;</script>
+<script src="data.js?v=1a443cf61166"></script>
+<meta name="description" content="Přehled českých a slovenských překladů her z komunitních webů – na jednom místě, s odkazy na zdroje.">
+</head>
+<body>
+<header>
+  <div class="top">
+    <div class="logo"><span class="flag"></span> Databáze češtin <span class="ver" id="appVer" title=""></span></div>
+    <div class="status" id="status"></div>
+    <button class="btn primary adm" id="btnScan" title="Šetrná kontrola – jen nové a změněné">Zkontrolovat</button>
+    <button class="btn" id="btnTheme" title="Světlý / tmavý režim">◐</button>
+  </div>
+  <nav class="tabs" id="tabs"></nav>
+  <div id="banner"></div>
+</header>
+<main id="main"></main>
+<footer class="appfoot" id="appFoot"></footer>
+<aside class="drawer" id="drawer"></aside>
+<div class="toast" id="toast"></div>
+
+<script>
+const METHOD_ORDER=["rucni","ai_revize","ai_korekce","ai","dabing","ai_dabing"];
+let D={translations:[],suggestions:[],methods:{},states:{}}, S={}, prevViewed=null;
+let tab=load("tab","done");
+// jazyk: v datech ISO kód češtiny „CS“, uživateli se ukazuje „CZ“ (stejně jako „CZ i SK“, štítky Workshopu…)
+const langLabel=l=>l==="CS"?"CZ":(l||"");
+// webová verze: obrázky a seskupení podle hry zapnuté od začátku (návštěvník si je může vypnout, prohlížeč si to zapamatuje)
+const WEB_DEF=!!window.DB_STATIC;
+let F=Object.assign({func:"",q:"",source:"",method:"",lang:"",team:"",sort:"changed",dir:"desc",onlyNew:false,group:WEB_DEF,showImg:WEB_DEF,
+  minDl:0,sideSrv:true,sideTeams:true,sideTr:true},load("filters",{}));
+F.team="";
+let limit=300, sugF=Object.assign({q:"",source:"",sort:"votes",hideExisting:true},load("sugFilters",{}));
+
+function load(k,d){try{const v=localStorage.getItem("dc_"+k);return v?JSON.parse(v):d}catch(e){return d}}
+function save(k,v){try{localStorage.setItem("dc_"+k,JSON.stringify(v))}catch(e){}}
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+const $=s=>document.querySelector(s);
+function toast(t){const e=$("#toast");e.textContent=t;e.style.display="block";clearTimeout(e._t);e._t=setTimeout(()=>e.style.display="none",3500)}
+async function api(path,body){if(STATIC)return staticApi(path,body);const r=await fetch(path,body===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});return r.json()}
+// ------------------------------------------------ webová (statická) verze: data z data.js, oblíbené v prohlížeči
+const STATIC=!!window.DB_STATIC;
+if(STATIC) document.documentElement.classList.add("static");
+const favKey=r=>r.source_id+":"+r.ext_id;
+function staticFavNews(r,seen){                       // stejná pravidla jako fav_news() na serveru
+  const out=[];
+  if(r.archived&&(r.gone_at||"")>seen) out.push({kind:"gone",date:(r.gone_at||"").slice(0,10),text:"odstraněno z webu – překlad je v Archivu"});
+  if(r.last_changed&&r.last_changed>seen) out.push({kind:"cestina",date:r.last_changed.slice(0,10),text:"čeština aktualizována"+(r.status_raw?` (${r.status_raw})`:"")});
+  if(r.game_updated&&r.game_updated.slice(0,10)>seen.slice(0,10)) out.push({kind:"steam",date:r.game_updated.slice(0,10),
+    text:"hra aktualizována na Steamu"+(r.game_update_title?`: ${r.game_update_title}`:""),url:r.game_update_url});
+  return out;
+}
+async function staticApi(path,body){
+  const X=window.DB_DATA||{}, favs=load("web_favs",{}), now=new Date().toISOString();
+  if(path==="/api/data"){
+    const mark=r=>{const f=favs[favKey(r)]; r.favorite=f?1:0; r.fav_news=f?staticFavNews(r,f.seen||f.added||""):[]; return r};
+    return {translations:(X.translations||[]).map(mark),archive:(X.archive||[]).map(mark),suggestions:X.suggestions||[],
+            methods:X.methods||{},states:X.states||{},last_viewed:load("web_last_viewed",""),pending_details:0};
+  }
+  if(path==="/api/status") return {scanner:{},sources:X.sources||[],settings:{},version:X.version,author:X.author,
+                                   generated_at:X.generated_at,team_overrides:[],engines_known:[],workshop_pending:0,update:{}};
+  const byId=id=>(D.translations||[]).concat(D.archive||[]).find(r=>r.id===id);
+  if(path==="/api/fav"){const r=byId(+body.id); if(r){ if(body.on) favs[favKey(r)]={added:now,seen:now}; else delete favs[favKey(r)]; save("web_favs",favs)} return {ok:true}}
+  if(path==="/api/fav_seen"){
+    const keys=body.all?Object.keys(favs):(body.ids||[]).map(i=>byId(+i)).filter(Boolean).map(favKey);
+    keys.forEach(k=>{if(favs[k]) favs[k].seen=now}); save("web_favs",favs); return {ok:true}}
+  if(path==="/api/seen"){save("web_last_viewed",body.ts||now);return {ok:true}}
+  return {ok:false,error:"Ve webové verzi není k dispozici"};
+}
+function fmtDate(s){if(!s)return"";const d=new Date(s.length<=10?s+"T00:00:00":s);return isNaN(d)?s:d.toLocaleDateString("cs-CZ")}
+function fmtTime(s){if(!s)return"";const d=new Date(s);return isNaN(d)?s:d.toLocaleString("cs-CZ",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})}
+
+const DONE=new Set(["hotovo","ukonceno"]), WIP=new Set(["probiha","beta","pozastaveno"]);
+function isNew(r){return prevViewed && (r.first_seen>prevViewed)}
+function isUpdated(r){return prevViewed && !isNew(r) && r.last_changed>prevViewed}
+function methodBadge(r){
+  const m=r.eff_method; const lbl=m?(D.methods[m]||m):"Neuvedeno";
+  const heur=r.eff_method_src&&r.eff_method_src!=="web";
+  const tip=m?("Zdroj údaje: "+(r.eff_method_src||"web")):"Web metodu překladu neuvádí";
+  return `<span class="badge m-${m||"none"} ${heur?"heur":""}" title="${esc(tip)}">${esc(lbl)}${heur?" ?":""}</span>`}
+const FUNC={funguje:["✔ Funguje","f-ok"],castecne:["◐ Částečně","f-part"],nefunguje:["✖ Nefunguje","f-bad"]};
+function funcBadge(r){
+  if(r.func_status){const [l,c]=FUNC[r.func_status];return `<span class="badge ${c}" title="Ověřeno ručně ${esc(fmtDate(r.func_date))}${r.func_note?": "+esc(r.func_note):""}">${l}</span>`}
+  const web=(r.extra||{}).funkcnost; return web?`<span class="badge" title="Funkčnost podle webu">${esc(web)}</span>`:"";
+}
+function alertBadge(r){return r.update_alert?`<span class="badge f-alert" title="${esc(r.update_alert_why||"")}">⚠ hra aktualizována</span>`:""}
+function stateBadge(r){const s=r.eff_state;return s?`<span class="badge" title="${esc(r.status_raw||"")}">${esc(D.states[s]||s)}</span>`:""}
+
+// ---------------------------------------------------------------- data
+// pořadí překladů téže hry (hlavní řádek skupiny a přepínač v detailu):
+// 1. při vybraném týmu/překladateli jeho překlady, 2. hotové před beta a rozpracovanými,
+// 3. (jen při vybraném týmu) z vlastního webu týmu, 4. ruční (a dabing) → AI s revizí/korekcí → AI → neuvedeno, 5. nejnovější aktualizace
+const METHOD_RANK={rucni:0,dabing:0,ai_revize:1,ai_korekce:1,ai:2,ai_dabing:2};
+const STATE_RANK={hotovo:0,ukonceno:0,beta:1};
+function teamMatch(r,t){return !!t&&(r.team===t||(r.translators||"").split(", ").includes(t))}
+function gameRank(a,b){
+  const t=F.team;
+  const tm=r=>teamMatch(r,t)?0:1;
+  const st=r=>r.eff_state in STATE_RANK?STATE_RANK[r.eff_state]:2;
+  const own=r=>t&&r.team&&norm(r.team)===norm(r.source)?0:1;
+  const m=r=>r.eff_method in METHOD_RANK?METHOD_RANK[r.eff_method]:3;
+  return (!!a.archived-!!b.archived)||(tm(a)-tm(b))||(st(a)-st(b))||(own(a)-own(b))||(m(a)-m(b))
+    ||String(b.src_updated||"").localeCompare(String(a.src_updated||""))
+    ||String(b.last_changed||"").localeCompare(String(a.last_changed||""));
+}
+async function refresh(){
+  D=await api("/api/data");
+  if(prevViewed===null) prevViewed=D.last_viewed||"";
+  const byKey={};
+  D.translations.forEach(r=>{(byKey[r.game_key]=byKey[r.game_key]||[]).push(r);
+    r._s=norm(r.title+" "+(r.team||"")+" "+(r.translators||""))});
+  Object.values(byKey).forEach(a=>a.sort(gameRank));
+  D.byKey=byKey;
+  D.suggestions.forEach(g=>{g._s=norm(g.title+" "+(g.author||"")+" "+(g.interested||""));g._has=(byKey[g.game_key]||[])});
+  render();
+}
+async function refreshStatus(){
+  if(window._retired) return;
+  if(STATIC){ renderStatus(); clearTimeout(refreshStatus._t); refreshStatus._t=setTimeout(refreshStatus,60000); return; }
+  S=await api("/api/status"); renderStatus();
+  const running=S.scanner.running;
+  if(refreshStatus._was && !running){await refresh(); const s=S.scanner.last_summary; if(s) toast(`Kontrola hotová: ${s.new} nových, ${s.changed} změněných, ${s.requests} dotazů`)}
+  refreshStatus._was=running;
+  clearTimeout(refreshStatus._t); refreshStatus._t=setTimeout(refreshStatus,running?2500:30000);
+  if(tab==="sources"&&!document.activeElement.closest?.("form")) renderSourcesLive();
+}
+function ago(ts){if(!ts)return"nikdy";const d=(Date.now()-new Date(ts))/1000;
+  if(d<90)return"před chvílí";if(d<3600)return`před ${Math.round(d/60)} min`;if(d<86400)return`před ${Math.round(d/3600)} h`;
+  const n=Math.round(d/86400);return n===1?"včera":`před ${n} dny`}
+function renderBanner(){
+  const el=$("#banner"); if(!el) return;
+  const corrupt=S.scanner&&S.scanner.db_corrupt?`<div class="warnbar" style="background:rgba(215,20,26,.15);border-color:rgba(215,20,26,.5)">✖
+    <span><b style="color:#ec5a5f">Databáze je poškozená</b> (nejčastěji neúplná kopie z jiného počítače). Ukonči a znovu spusť aplikaci –
+    při startu ji automaticky opraví. Nebo obnov zálohu z původního počítače v <i>Zdroje a nastavení → Záloha a přenos</i>.</span></div>`:"";
+  const u=S.update||{};
+  const upd=u.available&&load("update_skip","")!==u.latest?`<div class="warnbar" style="background:rgba(58,130,200,.13);border-color:rgba(58,130,200,.5)">⬆
+    <span>K dispozici je nová verze <b>${esc(u.latest)}</b> (máš ${esc(u.current)})${u.notes&&u.notes.length?` – ${esc(u.notes.slice(0,3).join(" · "))}`:""}.
+    Tvoje data a úpravy zůstanou zachované.</span>
+    <button class="btn small primary" id="updInstall">${u.installing?"Instaluji…":"Aktualizovat"}</button>
+    <a href="#" class="hint" id="updSkip">Teď ne</a></div>`:"";
+  const ws=S.workshop_pending?`<div class="warnbar" style="background:rgba(58,130,200,.10);border-color:rgba(58,130,200,.4)">🧩
+    <span>Steam Workshop: <b>${S.workshop_pending}</b> ${S.workshop_pending===1?"nový návrh":S.workshop_pending<5?"nové návrhy":"nových návrhů"} češtin ke schválení</span>
+    <a href="#" class="btn small" onclick="tab='sources';save('tab',tab);render();setTimeout(()=>document.getElementById('wsBox')?.scrollIntoView({behavior:'smooth'}),80);return false">Zobrazit</a></div>`:"";
+  el.innerHTML=upd+corrupt+ws;
+  const bi=$("#updInstall"); if(bi) bi.onclick=installUpdate;
+  const bs=$("#updSkip"); if(bs) bs.onclick=e=>{e.preventDefault();save("update_skip",u.latest);renderBanner()};
+}
+async function installUpdate(){
+  const u=S.update||{};
+  if(!confirm(`Nainstalovat verzi ${u.latest}?\n\nStáhne se nový program, současný se zazálohuje do složky data a aplikace se restartuje. Databáze a tvoje úpravy zůstanou.`)) return;
+  const b=$("#updInstall"); if(b){b.disabled=true;b.textContent="Stahuji a instaluji…"}
+  const r=await api("/api/update_install",{});
+  if(r.error){toast("Aktualizace se nepovedla: "+r.error); if(b){b.disabled=false;b.textContent="Aktualizovat"} return}
+  toast(`Verze ${r.version} nainstalována – aplikace se restartuje…`);
+  let n=0; const wait=async()=>{n++; try{const st=await api("/api/status"); if(st.version===r.version){location.reload();return}}catch(e){}
+    if(n<40) setTimeout(wait,1500); else toast("Restart trvá dlouho – obnov stránku ručně (F5)")};
+  setTimeout(wait,3000);
+}
+function renderStatus(){
+  if(STATIC){
+    const g=S.generated_at, fn=(D.translations||[]).filter(r=>r.favorite&&r.fav_news&&r.fav_news.length).length;
+    $("#status").innerHTML=`<span class="pill" title="Kdy byla data naposledy zkontrolována a zveřejněna"><span class="dot"></span>Data aktualizována ${g?esc(fmtTime(g))+` (${ago(g)})`:"?"}</span>`
+      +(fn?`<span class="pill" style="cursor:pointer;border-color:#f5c518" onclick="tab='fav';save('tab',tab);render()">★ ${fn} oblíbených s novinkou</span>`:"");
+    return;
+  }
+  renderBanner();
+  const sc=S.scanner||{}; let h="";
+  if(sc.running) h+=`<span class="pill run"><span class="dot"></span>Kontroluji: ${esc((sc.current||[]).join(", ")||"…")}${(sc.queued||[]).length?` · čeká: ${esc(sc.queued.join(", "))}`:""} · ${sc.requests||0} dotazů</span><button class="btn small danger" onclick="api('/api/stop',{})">Zastavit</button>`;
+  else{
+    if(sc.next_run) h+=`<span class="pill"><span class="dot"></span>Další kontrola ${fmtTime(sc.next_run)}${sc.next_run_details_only?" (dohánění detailů)":""}</span>`;
+    const fn=(D.translations||[]).filter(r=>r.favorite&&r.fav_news&&r.fav_news.length).length;
+    if(fn) h+=`<span class="pill" style="cursor:pointer;border-color:#f5c518" title="Oblíbené překlady s aktualizací češtiny nebo hry" onclick="tab='fav';save('tab',tab);render()">★ ${fn} oblíbených s novinkou</span>`;
+    const al=(D.translations||[]).filter(r=>r.update_alert).length;
+    if(al) h+=`<span class="pill" style="cursor:pointer;border-color:rgba(226,122,43,.6)" title="Hra dostala aktualizaci po vydání češtiny – klikni pro zobrazení" onclick="F.func='alert';save('filters',F);tab='done';save('tab',tab);render()">⚠ ${al} her aktualizováno po češtině</span>`;
+    if(D.pending_details) h+=`<span class="pill" title="Detaily se stahují postupně, aby se servery nezatěžovaly">Čeká ${D.pending_details} detailů</span>`;
+  }
+  $("#status").innerHTML=h;
+  $("#btnScan").disabled=!!sc.running;
+}
+
+// řádky pro aktuální záložku: archiv = překlady odstraněné z webu; oblíbené zahrnují i archivované
+function baseRows(){
+  const A=D.archive||[];
+  if(tab==="archive") return A;
+  if(tab==="fav") return D.translations.concat(A.filter(r=>r.favorite));
+  return D.translations;
+}
+const findRow=id=>D.translations.find(x=>x.id===id)||(D.archive||[]).find(x=>x.id===id);
+// ---------------------------------------------------------------- tabs
+function counts(){
+  const done=D.translations.filter(r=>DONE.has(r.eff_state)).length;
+  const wip=D.translations.filter(r=>WIP.has(r.eff_state)).length;
+  const fav=D.translations.concat((D.archive||[]).filter(r=>r.favorite)).filter(r=>r.favorite),
+        favNews=fav.filter(r=>r.fav_news&&r.fav_news.length).length;
+  return {done,wip,sugg:D.suggestions.length,fav:fav.length,favNews,archive:(D.archive||[]).length}
+}
+function renderTabs(){
+  const c=counts();
+  const T=[["done","Dokončené",c.done],["wip","Probíhající",c.wip],["fav","★ Oblíbené",c.favNews?`${c.fav} · ${c.favNews} nové`:c.fav],["sugg","Návrhy",c.sugg],["archive","Archiv",c.archive],["teams","Týmy a překladatelé"],["sources","Zdroje a nastavení"],["log","Historie kontrol"]].filter(t=>!STATIC||!["sources","log"].includes(t[0]));
+  if(STATIC&&(tab==="sources"||tab==="log")) tab="done";
+  $("#tabs").innerHTML=T.map(([k,l,n])=>`<button class="${k===tab?"on":""}" data-t="${k}">${l}${n!=null?`<span class="n">${n}</span>`:""}</button>`).join("");
+  $("#tabs").querySelectorAll("button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;save("tab",tab);limit=300;render()});
+}
+function render(){
+  renderTabs(); renderStatus();
+  if(tab==="done"||tab==="wip"||tab==="fav"||tab==="archive") renderTranslations();
+  else if(tab==="sugg") renderSuggestions();
+  else if(tab==="teams") renderTeams();
+  else if(tab==="sources") renderSources();
+  else if(tab==="log") renderLog();
+}
+
+// ------------------------------------------------------- translations
+function filtered(ignoreTeam,ignoreSource){
+  const set=tab==="done"?DONE:WIP, q=norm(F.q).trim().split(/\s+/).filter(Boolean);
+  return baseRows().filter(r=>{
+    if(tab==="fav"){ if(!r.favorite) return false; if(F.favNews&&!(r.fav_news&&r.fav_news.length)) return false }
+    else if(tab==="archive"){ /* všechny stavy */ }
+    else if(!set.has(r.eff_state)) return false;
+    if(!ignoreSource&&F.source&&r.source!==F.source) return false;
+    if(F.srcOff&&F.srcOff.length&&F.srcOff.includes(r.source)) return false;
+    if(F.lang&&r.language!==F.lang) return false;
+    if(F.method){
+      const m=r.eff_method;
+      if(F.method==="ai_all"){if(!r.is_ai) return false}
+      else if(F.method==="ai_checked"){if(!["ai_korekce","ai_revize"].includes(m)) return false}
+      else if(F.method==="none"){if(m) return false}
+      else if(F.method==="human"){if(!["rucni","dabing"].includes(m)) return false}
+      else if(m!==F.method) return false;
+    }
+    if(!ignoreTeam&&F.team){const t=F.team; if(r.team!==t && !(r.translators||"").split(", ").includes(t)) return false}
+    if(F.onlyNew&&!(isNew(r)||isUpdated(r))) return false;
+    if(F.minDl>0&&!((r.downloads||0)>=F.minDl)) return false;
+    if(F.func){
+      if(F.func==="alert"){if(!r.update_alert) return false}
+      else if(F.func==="none"){if(r.func_status) return false}
+      else if(r.func_status!==F.func) return false;
+    }
+    return q.every(w=>r._s.includes(w));
+  });
+}
+const sortTitle=t=>String(t||"").replace(/^[^\p{L}\p{N}]+/u,"");   // ignoruj úvodní mezery, uvozovky apod.
+// klíč řazení → [hodnota, výchozí směr]; chybějící hodnoty jsou vždy na konci
+const SORTS={
+  title:[r=>sortTitle(r.title),"asc","Název hry"],
+  downloads:[r=>r.downloads,"desc","Počet stažení"],
+  published:[r=>r.src_published,"desc","Datum uveřejnění"],
+  updated:[r=>r.src_updated,"desc","Poslední aktualizace"],
+  changed:[r=>r.last_changed,"desc","Naposledy změněno v databázi"],
+  team:[r=>r.team,"asc","Tým"],
+  game_updated:[r=>r.game_updated,"desc","Poslední aktualizace hry (Steam)"],
+  progress:[r=>r.progress,"desc","Postup překladu"],
+};
+function sortRows(rows){
+  const [get]=SORTS[F.sort]||SORTS.changed, dir=F.dir==="asc"?1:-1;
+  const coll=new Intl.Collator("cs",{sensitivity:"base",numeric:true});
+  return rows.sort((a,b)=>{
+    const va=get(a), vb=get(b), na=va==null||va==="", nb=vb==null||vb==="";
+    if(na||nb) return na&&nb?coll.compare(sortTitle(a.title),sortTitle(b.title)):na?1:-1;
+    const c=typeof va==="number"?va-vb:coll.compare(String(va),String(vb));
+    return c*dir||coll.compare(sortTitle(a.title),sortTitle(b.title));
+  });
+}
+function setSort(key,toggle){
+  if(toggle&&F.sort===key) F.dir=F.dir==="asc"?"desc":"asc";
+  else {F.sort=key;F.dir=(SORTS[key]||SORTS.changed)[1]}
+  save("filters",F); limit=300;
+  if($("#fsort")){$("#fsort").value=F.sort;$("#fdir").textContent=dirLabel()}
+  renderList();
+}
+const dirLabel=()=>F.dir==="asc"?"↑ Vzestupně":"↓ Sestupně";
+function renderTranslations(){
+  const SRC_ORDER=(S.sources||[]).map(x=>x.name), srcRank=n=>{const i=SRC_ORDER.indexOf(n); return i<0?999:i};
+  const sources=[...new Set(baseRows().map(r=>r.source))].sort((a,b)=>srcRank(a)-srcRank(b)||a.localeCompare(b,"cs"));
+  const langs=[...new Set(baseRows().map(r=>r.language).filter(Boolean))].sort();
+  $("#main").innerHTML=`${tab==="archive"?`<div class="archinfo">🗄 <span><b>Archiv</b> – lokalizace z načtené databáze, které byly
+    <b>odstraněny z webu</b> (při plné kontrole už ve výpisu webu nebyly). Údaje odpovídají stavu, kdy byly na webu naposledy,
+    odkazy už nemusí fungovat. Když se překlad na web vrátí, z archivu sám zmizí.</span></div>`:""}
+  <div class="filters listfilters">
+    <input type="search" id="fq" placeholder="Hledat hru, tým nebo překladatele…" value="${esc(F.q)}">
+    <button class="btn mf-toggle" id="fToggle" type="button" aria-expanded="false">Filtry</button>
+    <select id="fsource"><option value="">Všechny weby</option>${sources.map(s=>`<option ${s===F.source?"selected":""}>${esc(s)}</option>`).join("")}</select>
+    <details class="srcpick"><summary class="btn" title="Ve kterých webech hledat">Hledat ve webech ${(F.srcOff||[]).length?`(${sources.filter(x=>!(F.srcOff||[]).includes(x)).length}/${sources.length})`:"(vše)"}</summary>
+      <div class="srclist">${sources.map(x=>`<label class="chk"><input type="checkbox" data-src="${esc(x)}" ${(F.srcOff||[]).includes(x)?"":"checked"}> ${esc(x)}</label>`).join("")}
+        <p><button class="btn small" type="button" id="srcAll">Vše</button> <button class="btn small" type="button" id="srcNone">Nic</button></p></div></details>
+    <select id="fmethod">
+      <option value="">Všechny metody</option>
+      <option value="human">Ruční + dabing</option><option value="rucni">Jen ruční</option>
+      <option value="ai_all">AI (všechny druhy)</option><option value="ai">AI bez korekce</option>
+      <option value="ai_checked">AI s korekcí / revizí</option><option value="dabing">Dabing</option>
+      <option value="ai_dabing">AI dabing</option><option value="none">Neuvedeno</option>
+    </select>
+    <select id="ffunc" title="Ruční správa funkčnosti a kontrola aktualizací her">
+      <option value="">Funkčnost: vše</option><option value="alert">⚠ Hra aktualizována po češtině</option>
+      ${STATIC?"":`<option value="funguje">✔ Funguje</option><option value="castecne">◐ Částečně</option>
+      <option value="nefunguje">✖ Nefunguje</option><option value="none">Neověřeno</option>`}</select>
+    <select id="flang"><option value="">CZ i SK</option>${langs.map(l=>`<option value="${esc(l)}" ${l===F.lang?"selected":""}>${esc(langLabel(l))}</option>`).join("")}</select>
+    <select id="fsort" title="Řadit podle">${Object.entries(SORTS).filter(([k])=>k!=="progress"||tab==="wip")
+      .map(([k,v])=>`<option value="${k}">Řadit: ${v[2]}</option>`).join("")}</select>
+    <button class="btn" id="fdir" title="Obrátit pořadí">${dirLabel()}</button>
+    <label class="chk" title="Weby bez počtu stažení (Herní překlady, ABCgames, Slovenčiny.com) se při nastaveném minimu skryjí">Min. stažení
+      <input type="number" id="fmindl" min="0" step="10" value="${F.minDl||""}" placeholder="0" style="width:90px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 8px"></label>
+    <label class="chk"><input type="checkbox" id="fnew" ${F.onlyNew?"checked":""}> Jen nové / změněné od minula</label>
+    <label class="chk" title="Stejná hra z více webů v jednom řádku"><input type="checkbox" id="fgroup" ${F.group?"checked":""}> Seskupit podle hry</label>
+    <label class="chk" title="Obrázky se načítají přímo z webů – vypnuto kvůli šetrnosti"><input type="checkbox" id="fimg" ${F.showImg?"checked":""}> Obrázky</label>
+    ${tab==="fav"?`<label class="chk"><input type="checkbox" id="ffavnews" ${F.favNews?"checked":""}> Jen s novinkou</label>
+      <button class="btn small primary" id="bfavseen" title="Potvrdí novinky u všech oblíbených">Novinky v oblíbených viděny</button>
+      <button class="btn small" id="bfavsteam" title="Hned zkontroluje aktualizace všech oblíbených her na Steamu">Zkontrolovat oblíbené na Steamu</button>`:
+    `<button class="btn small" id="bseen" title="Odznaky NOVÉ se příště zobrazí jen u dalších přírůstků">Označit vše jako viděné</button>`}
+    <a class="btn small adm" id="bcsv" href="#">Export CSV</a>
+  </div>
+  <div class="layout"><div class="side" id="side"></div><div id="res"></div></div>`;
+  if(!SORTS[F.sort]||(F.sort==="progress"&&tab!=="wip")){F.sort="changed";F.dir="desc"}
+  if(!F.dir) F.dir=SORTS[F.sort][1];
+  $("#fmethod").value=F.method; $("#fsort").value=F.sort;
+  const upd=(k,v)=>{F[k]=v;save("filters",F);limit=300;renderList();renderSide();renderList._mf&&renderList._mf()};
+  $("#fq").oninput=e=>upd("q",e.target.value);
+  // „Hledat ve webech“: zaškrtnuté weby (vypnuté se pamatují v F.srcOff)
+  const srcSet=off=>{F.srcOff=off;save("filters",F);limit=300;renderList();renderSide();renderList._mf&&renderList._mf()};
+  document.querySelectorAll(".srclist input[data-src]").forEach(c=>c.onchange=()=>{
+    srcSet([...document.querySelectorAll(".srclist input[data-src]")].filter(x=>!x.checked).map(x=>x.dataset.src));
+    const n=document.querySelectorAll(".srclist input[data-src]"), on=[...n].filter(x=>x.checked).length;
+    $(".srcpick summary").textContent=`Hledat ve webech ${on===n.length?"(vše)":`(${on}/${n.length})`}`});
+  if($("#srcAll")) $("#srcAll").onclick=()=>{document.querySelectorAll(".srclist input[data-src]").forEach(x=>x.checked=true);srcSet([]);
+    $(".srcpick summary").textContent="Hledat ve webech (vše)"};
+  if($("#srcNone")) $("#srcNone").onclick=()=>{const all=[...document.querySelectorAll(".srclist input[data-src]")];all.forEach(x=>x.checked=false);
+    srcSet(all.map(x=>x.dataset.src));$(".srcpick summary").textContent=`Hledat ve webech (0/${all.length})`};
+  // mobil: filtry a panel webů / týmů / překladatelů schované pod tlačítkem „Filtry“
+  const mfCount=()=>[F.source,F.method,F.func,F.lang,F.minDl,F.onlyNew,F.team,(F.srcOff||[]).length].filter(Boolean).length;
+  const mfLabel=()=>{const n=mfCount(); $("#fToggle").textContent=(document.body.classList.contains("mf-open")?"Skrýt filtry":"Filtry")+(n?` (${n})`:"")};
+  $("#fToggle").onclick=()=>{document.body.classList.toggle("mf-open");
+    $("#fToggle").setAttribute("aria-expanded",document.body.classList.contains("mf-open"));mfLabel()};
+  mfLabel(); renderList._mf=mfLabel;
+  $("#fsource").onchange=e=>upd("source",e.target.value);
+  $("#fmethod").onchange=e=>upd("method",e.target.value);
+  $("#flang").onchange=e=>upd("lang",e.target.value);
+  $("#ffunc").value=F.func||""; $("#ffunc").onchange=e=>upd("func",e.target.value);
+  $("#fsort").onchange=e=>setSort(e.target.value,false);
+  $("#fdir").onclick=()=>setSort(F.sort,true);
+  $("#fnew").onchange=e=>upd("onlyNew",e.target.checked);
+  $("#fmindl").oninput=e=>upd("minDl",Math.max(0,parseInt(e.target.value)||0));
+  $("#fgroup").onchange=e=>upd("group",e.target.checked);
+  $("#fimg").onchange=e=>upd("showImg",e.target.checked);
+  if($("#ffavnews")) $("#ffavnews").onchange=e=>upd("favNews",e.target.checked);
+  if($("#bfavsteam")) $("#bfavsteam").onclick=async()=>{const x=await api("/api/steam_recheck",{favorites:true});
+    toast(x.games?`Kontrola ${x.games} oblíbených her na Steamu ${x.mode==="queued"||x.mode==="already"?"přidána do běžící kontroly":"spuštěna"} – výsledek se ukáže za chvíli`:"V oblíbených nejsou žádné hry");
+    refreshStatus()};
+  if($("#bfavseen")) $("#bfavseen").onclick=async()=>{await api("/api/fav_seen",{all:true});await refresh();toast("Novinky v oblíbených označeny jako viděné")};
+  if($("#bseen")) $("#bseen").onclick=async()=>{const ts=new Date().toISOString();await api("/api/seen",{ts});prevViewed=ts;render();toast("Označeno jako viděné")};
+  $("#bcsv").onclick=e=>{e.preventDefault();const ids=sortRows(filtered()).map(r=>r.id).join(",");location.href="/api/export.csv?ids="+ids};
+  renderSide(); renderList();
+}
+function renderSide(){
+  const rows=filtered(true), teams={}, people={}, srv={};
+  const allRows=F.sideSrv?filtered(true,true):rows;      // servery: počty bez ohledu na vybraný server
+  if(F.sideSrv) allRows.forEach(r=>{ if(r.source) srv[r.source]=(srv[r.source]||0)+1 });
+  // nejdřív české servery, pak slovenské; v každé skupině sestupně podle počtu češtin
+  const grp=Object.fromEntries((S.sources||[]).map(x=>[x.name,x.lang_group||0]));
+  const srvList=Object.entries(srv).sort((a,b)=>(grp[a[0]]||0)-(grp[b[0]]||0)||b[1]-a[1]||a[0].localeCompare(b[0],"cs"));
+  rows.forEach(r=>{
+    if(r.team) teams[r.team]=(teams[r.team]||0)+1;
+    new Set((r.translators?r.translators.split(", "):[]).filter(Boolean)).forEach(n=>people[n]=(people[n]||0)+1)});
+  const c={};
+  if(F.sideTeams) Object.entries(teams).forEach(([n,k])=>c[n]={n,k,t:"tým"});
+  if(F.sideTr) Object.entries(people).forEach(([n,k])=>{ if(c[n]){c[n].k=Math.max(c[n].k,k);c[n].t="tým i překladatel"} else c[n]={n,k,t:"překladatel"} });
+  const list=Object.values(c).sort((a,b)=>b.k-a.k||a.n.localeCompare(b.n,"cs"));
+  const side=$("#side"); const sq=side.querySelector("input[type=text]")?.value||"";
+  const both=F.sideTeams&&F.sideTr;
+  side.innerHTML=`<h3>Zobrazit</h3>
+   <div class="sidechk">
+     <label class="chk"><input type="checkbox" id="sSrv" ${F.sideSrv?"checked":""}> Servery</label>
+     <label class="chk"><input type="checkbox" id="sTeams" ${F.sideTeams?"checked":""}> Týmy</label>
+     <label class="chk"><input type="checkbox" id="sTr" ${F.sideTr?"checked":""}> Překladatelé</label></div>
+   <input type="text" placeholder="Filtrovat…" value="${esc(sq)}"><ul>
+   <li class="${F.team||(F.sideSrv&&F.source)?"":"on"}" data-t=""><span>Všichni</span><span>${allRows.length}</span></li>
+   ${srvList.filter(([n])=>norm(n).includes(norm(sq))).map(([n,k])=>`<li class="${n===F.source?"on":""}" data-s="${esc(n)}" title="server – klikni znovu pro všechny servery"><span>🌐 ${esc(n)}</span><span>${k}</span></li>`).join("")}
+   ${srvList.length&&list.length?'<li class="sep" aria-hidden="true"></li>':""}
+   ${list.filter(x=>norm(x.n).includes(norm(sq))).map(x=>`<li class="${x.n===F.team?"on":""}" data-t="${esc(x.n)}" title="${x.t}"><span>${esc(x.n)}${both&&x.t==="překladatel"?' <small style="opacity:.6">👤</small>':""}</span><span>${x.k}</span></li>`).join("")}
+   ${!list.length&&!srvList.length?`<li style="cursor:default;color:var(--muted)"><span>${F.sideSrv||F.sideTeams||F.sideTr?"Nic nenalezeno":"Zaškrtni servery, týmy nebo překladatele"}</span></li>`:""}</ul>`;
+  const inp=side.querySelector("input[type=text]"); inp.oninput=()=>{renderSide();const i=$("#side input[type=text]");i.focus();i.setSelectionRange(i.value.length,i.value.length)};
+  $("#sSrv").onchange=e=>{F.sideSrv=e.target.checked;save("filters",F);renderSide()};
+  $("#sTeams").onchange=e=>{F.sideTeams=e.target.checked;save("filters",F);renderSide()};
+  $("#sTr").onchange=e=>{F.sideTr=e.target.checked;save("filters",F);renderSide()};
+  const setSource=v=>{F.source=v;save("filters",F);const fs=$("#fsource");if(fs)fs.value=v};
+  side.querySelectorAll("li[data-t]").forEach(li=>li.onclick=()=>{F.team=li.dataset.t;if(!li.dataset.t&&F.sideSrv)setSource("");limit=300;renderList();renderSide()});
+  side.querySelectorAll("li[data-s]").forEach(li=>li.onclick=()=>{setSource(F.source===li.dataset.s?"":li.dataset.s);limit=300;renderList();renderSide()});
+}
+function rowHtml(r,others){
+  const tr=r.translators&&r.translators!==r.team?` · ${esc(r.translators)}`:"";
+  const prog=WIP.has(r.eff_state)&&r.progress!=null?`<div class="prog" title="${r.progress} %"><i style="width:${Math.min(100,r.progress)}%"></i></div>`:"";
+  const img=F.showImg&&r.image?imgTag(r,"thumb"):"";
+  const also=others&&others.length?`<div class="sub">Také: ${others.map(o=>`<span class="badge also-b" data-open="${o.id}" title="Otevřít tento překlad v databázi">${esc(o.source)} · ${esc(o.team||"?")} · ${esc(o.eff_method?D.methods[o.eff_method]:"?")}</span>`).join("")}</div>`:"";
+  return `<div class="row${isSel(r)?" sel":""}" data-id="${r.id}" data-game="${esc(r.game_key||"")}">
+    <div class="c1">${img}<div class="title"><button class="star ${r.favorite?"on":""}" data-fav="${r.id}" title="${r.favorite?"Odebrat z oblíbených":"Přidat do oblíbených"}">${r.favorite?"★":"☆"}</button>${isNew(r)?'<span class="badge new">NOVÉ</span>':isUpdated(r)?'<span class="badge new" style="background:var(--accent);border-color:var(--accent)">ZMĚNA</span>':""}${esc(r.title)}</div>
+      <div class="sub"><span class="src">${esc(r.source)}</span>${r.language&&r.language!=="CS"?` · ${esc(r.language)}`:""}${r.platforms?` · ${esc(r.platforms)}`:""}</div>${also}${favNewsHtml(r)}</div>
+    <div class="c2">${esc(r.team||"—")}<span class="sub">${tr}</span></div>
+    <div class="c3">${methodBadge(r)}</div>
+    <div class="c4">${r.archived?'<span class="badge f-gone" title="Odstraněno z webu">🗄 archiv</span>':""}${stateBadge(r)}${funcBadge(r)}${alertBadge(r)}${r.progress!=null&&WIP.has(r.eff_state)?` <span class="sub">${r.progress} %</span>`:""}${prog}</div>
+    <div class="c5 sub">${dateCell(r)}</div>
+  </div>`;
+}
+// Náhled: rámeček 2:3, obrázek se neořezává (contain + rozmazané pozadí). Když obrázek z webu není na výšku,
+// nahlásí se aplikaci (ta k němu dohledá obal 600×900 na SteamGridDB, je-li zadán klíč) a mezitím se zkusí
+// steamový obal 600×900; když ho hra nemá, zůstane původní. U obrázků bez zálohy se při chybě rámeček skryje.
+function imgTag(r,cls){
+  const a=[`class="fg"`,`src="${esc(r.image)}"`,`data-orig="${esc(r.image)}"`,'referrerpolicy="no-referrer"',
+    'onload="imgLoad(this)"','onerror="imgErr(this)"',`data-k="${esc(r.game_key||"")}"`];
+  if(cls==="thumb") a.push('loading="lazy"');
+  if(r.steam_portrait) a.push(`data-sp="${esc(r.steam_portrait)}"`);
+  if(r.image_fallback) a.push(`data-fb="${esc(r.image_fallback)}"`);
+  if(r.image_src) a.push(`data-src="${esc(r.image_src)}"`);
+  return `<div class="ib ${cls}"${r.image_src?` title="Obrázek: ${esc(r.image_src)}"`:""}><img class="bg" alt="" src="${esc(r.image)}" referrerpolicy="no-referrer"${cls==="thumb"?' loading="lazy"':""}><img ${a.join(" ")}></div>`;
+}
+const coverQueue=new Set(); let coverTimer=null;
+function reportWide(k){
+  if(!k||coverQueue.has(k)) return; coverQueue.add(k);
+  clearTimeout(coverTimer); coverTimer=setTimeout(()=>{const keys=[...coverQueue]; coverQueue.clear();
+    api("/api/cover_need",{keys}).catch(()=>{})},2500);
+}
+function setSrc(el,u){ el.src=u; const bg=el.parentElement&&el.parentElement.querySelector(".bg"); if(bg) bg.src=u }
+function imgLoad(el){
+  const d=el.dataset, box=el.parentElement, ratio=el.naturalHeight?el.naturalWidth/el.naturalHeight:0;
+  if(box) box.classList.toggle("portrait", ratio>0.6&&ratio<0.72);
+  const cap=box&&box.nextElementSibling&&box.nextElementSibling.classList.contains("imgsrc")?box.nextElementSibling:null;
+  if(d.st==="sp"){ if(box) box.title="Obrázek: Steam (obal na výšku)";
+    if(cap) cap.textContent="Obrázek: obal ze Steamu (web má obrázek v jiném formátu)"; return }
+  if(ratio>0.72&&!(d.src||"").startsWith("SteamGridDB")&&!d.st){
+    reportWide(d.k);
+    if(d.sp){ d.st="sp"; setSrc(el,d.sp) }
+  }
+}
+function imgErr(el){
+  const d=el.dataset;
+  if(d.st==="sp"){ d.st="orig"; setSrc(el,d.orig); return }      // Steam obal nemá → zůstane obrázek z webu
+  if(d.fb&&d.st!=="fb"){ d.st="fb"; setSrc(el,d.fb); return }
+  (el.parentElement||el).remove();
+}
+function dateCell(r){
+  if(r.archived) return `<span title="Odstraněno z webu (zjištěno při kontrole)">✖ ${fmtDate(r.gone_at)||"?"}</span>`+
+    (r.src_updated?`<br><span title="Poslední aktualizace na webu">⟳ ${fmtDate(r.src_updated)}</span>`:"");
+  const pub=r.src_published?`<span title="Uveřejněno">★ ${fmtDate(r.src_published)}</span>`:"";
+  const upd=r.src_updated?`<span title="Poslední aktualizace">⟳ ${fmtDate(r.src_updated)}</span>`:"";
+  const dls=r.downloads!=null?`<span title="Počet stažení">⬇ ${r.downloads.toLocaleString("cs-CZ")}</span>`:"";
+  const parts=F.sort==="published"?[pub,upd,dls]:F.sort==="downloads"?[dls,upd,pub]:[upd,pub,dls];
+  return parts.filter(Boolean).join("<br>")||`<span title="Web datum neuvádí">—</span>`;
+}
+function favNewsHtml(r){
+  if(!r.fav_news||!r.fav_news.length) return "";
+  return `<div class="sub" style="margin-top:3px">${r.fav_news.map(n=>`<span class="badge ${n.kind==="steam"?"f-alert":n.kind==="gone"?"f-gone":"new"}" title="${esc(n.text)}">${n.kind==="steam"?"🎮 Steam":n.kind==="gone"?"🗄 odstraněno z webu":"🆕 čeština"} ${esc(fmtDate(n.date))}</span>`).join("")}
+    <button class="btn small" data-favseen="${r.id}" title="Potvrdit novinku">Viděno</button></div>`;
+}
+function renderList(){
+  let rows=sortRows(filtered());
+  if(tab==="fav"){ const hasN=r=>r.fav_news&&r.fav_news.length?1:0; rows=[...rows].sort((a,b)=>hasN(b)-hasN(a)) }
+  const ar=k=>F.sort===k?(F.dir==="asc"?" ▲":" ▼"):"";
+  const dk=["published","downloads","updated"].includes(F.sort)?F.sort:"updated";
+  const dl={published:"Uveřejněno",downloads:"Stažení",updated:"Aktualizace"}[dk];
+  let html=`<div class="row head"><div class="sh" data-s="title">Hra${ar("title")}</div><div class="sh" data-s="team">Tým / překladatel${ar("team")}</div><div>Metoda</div><div>Stav${tab==="wip"?`<span class="sh" data-s="progress"> / %${ar("progress")}</span>`:""}</div><div class="sh" data-s="${dk}">${dl}${ar(dk)}</div></div>`;
+  let shown;
+  if(F.group){
+    const best=new Map();          // pořadí skupin podle aktuálního řazení, hlavní řádek podle gameRank
+    rows.forEach(r=>{const b=best.get(r.game_key); if(!b||gameRank(r,b)<0) best.set(r.game_key,r)});
+    const seen=new Set(), groups=[];
+    rows.forEach(r=>{if(seen.has(r.game_key))return;seen.add(r.game_key);groups.push(best.get(r.game_key))});
+    shown=groups.slice(0,limit);
+    html+=shown.map(r=>rowHtml(r,(D.byKey[r.game_key]||[]).filter(o=>o.id!==r.id).sort(gameRank))).join("");
+    rows=groups;
+  } else { shown=rows.slice(0,limit); html+=shown.map(r=>rowHtml(r)).join("") }
+  if(!rows.length) html+=`<div class="empty">${tab==="archive"&&!(D.archive||[]).length
+    ?"Archiv je prázdný – zatím žádný načtený překlad z webu nezmizel."
+    :tab==="fav"&&!D.translations.some(r=>r.favorite)
+    ?"Zatím žádné oblíbené – přidej je hvězdičkou ☆ před názvem překladu (v seznamu nebo v detailu)."
+    :D.translations.length?"Nic neodpovídá filtrům.":"Zatím žádná data – spusť kontrolu tlačítkem Zkontrolovat."}</div>`;
+  if(rows.length>limit) html+=`<div class="more"><button class="btn" id="bmore">Zobrazit další (${rows.length-limit})</button></div>`;
+  $("#res").innerHTML=`<div class="hint" style="margin:0 0 6px 2px">${rows.length} ${F.group?"her":"překladů"}</div><div class="list">${html}</div>`;
+  $("#res").querySelectorAll(".row[data-id]").forEach(e=>e.onclick=()=>openDetail(+e.dataset.id));
+  markSel();
+  $("#res").querySelectorAll("[data-open]").forEach(e=>e.onclick=ev=>{ev.stopPropagation();openDetail(+e.dataset.open)});
+  $("#res").querySelectorAll(".sh[data-s]").forEach(e=>e.onclick=ev=>{ev.stopPropagation();setSort(e.dataset.s,true)});
+  $("#res").querySelectorAll("[data-fav]").forEach(b=>b.onclick=async ev=>{ev.stopPropagation();await toggleFav(+b.dataset.fav)});
+  $("#res").querySelectorAll("[data-favseen]").forEach(b=>b.onclick=async ev=>{ev.stopPropagation();
+    await api("/api/fav_seen",{ids:[+b.dataset.favseen]});await refresh()});
+  const bm=$("#bmore"); if(bm) bm.onclick=()=>{limit+=300;renderList()};
+}
+const ENGINE_SRC={"ručně":"zadáno ručně","instalace":"zjištěno ze souborů hry","wikidata":"podle Wikidat","pcgamingwiki":"podle PCGamingWiki"};
+function engineHtml(r){
+  if(!r.engine) return '<span class="hint">nezjištěno</span>';
+  const v=[r.engine_version,r.engine_detail].filter(Boolean).join(" · ");
+  const src=ENGINE_SRC[r.engine_source]||r.engine_source||"";
+  const q=r.engine_qid||"";
+  const link=r.engine_source==="wikidata"&&q?` <a href="https://www.wikidata.org/wiki/${esc(q)}" target="_blank" rel="noopener">↗</a>`
+    :r.engine_source==="pcgamingwiki"&&q.startsWith("pcgw:")?` <a href="https://www.pcgamingwiki.com/wiki/${encodeURIComponent(q.slice(5).replace(/ /g,"_"))}" target="_blank" rel="noopener">↗</a>`:"";
+  return `<b>${esc(r.engine)}</b>${v?" "+esc(v):""} <span class="hint">(${esc(src)}${link})</span>`;
+}
+function engineLinks(r){
+  return r.steam_appid?` <a class="hint" href="https://steamdb.info/app/${r.steam_appid}/" target="_blank" rel="noopener" title="Na SteamDB je engine v sekci Technologies – podívej se a případně ho zadej ručně">SteamDB ↗</a>`:"";
+}
+// zvýraznění hry v seznamu, dokud je otevřený její detail (i po přepnutí na jiný překlad téže hry)
+let SEL=null;
+function isSel(r){return !!SEL&&r.id===SEL.id}
+function markSel(){
+  document.querySelectorAll(".row.sel").forEach(e=>e.classList.remove("sel"));
+  if(!SEL) return;
+  const rows=[...document.querySelectorAll(".row[data-id]")];
+  const hit=rows.filter(e=>+e.dataset.id===SEL.id);
+  (hit.length?hit:rows.filter(e=>SEL.game&&e.dataset.game===SEL.game)).forEach(e=>e.classList.add("sel"));
+}
+function openDetail(id){
+  const r=findRow(id); if(!r) return;
+  SEL={id:r.id,game:r.game_key||""}; markSel();
+  const others=(D.byKey[r.game_key]||[]).filter(o=>o.id!==r.id);
+  const ex=r.extra||{}; const exHtml=Object.entries(ex).filter(([k,v])=>v!=null&&v!==""&&!(Array.isArray(v)&&!v.length)&&!EXTRA_HIDE.has(k))
+    .map(([k,v])=>{const val=Array.isArray(v)?v.join(", "):(EXTRA_VALUES[k]&&EXTRA_VALUES[k][v])||v;
+      return `<div>${esc(EXTRA_LABELS[k]||k.replace(/_/g," "))}</div><div>${/^https?:|^redir/.test(String(v))?`<a href="${esc(v)}" target="_blank" rel="noopener">${esc(v)}</a>`:esc(k.endsWith("%")?val+" %":/^\d{4}-\d{2}-\d{2}/.test(String(val))?fmtDate(val):val)}</div>`}).join("");
+  const mOpts=`<option value="">— podle webu —</option>`+METHOD_ORDER.map(m=>`<option value="${m}" ${r.override_method===m?"selected":""}>${D.methods[m]}</option>`).join("");
+  const sOpts=`<option value="">— podle webu —</option>`+Object.entries(D.states).map(([k,v])=>`<option value="${k}" ${r.override_state===k?"selected":""}>${v}</option>`).join("");
+  const teamOv=(S.team_overrides||[]).find(t=>t.team===r.team);
+  $("#drawer").innerHTML=`<button class="x" onclick="closeDetail()">×</button>
+    <h2><button class="star big ${r.favorite?"on":""}" id="dfav" title="${r.favorite?"Odebrat z oblíbených":"Přidat do oblíbených"}">${r.favorite?"★":"☆"}</button>${esc(r.title)}</h2>
+    ${switcherHtml(r)}
+    ${r.archived?`<div class="archinfo" style="margin:6px 0">🗄 <span>Překlad byl <b>odstraněn z webu</b> ${esc(fmtDate(r.gone_at))}
+      (naposledy na webu ${esc(fmtDate(r.last_seen))}). Údaje jsou z databáze, odkaz už nemusí fungovat.
+      <button class="btn small danger adm" id="adel" style="margin-left:6px">Smazat z archivu</button></span></div>`:""}
+    ${r.favorite&&r.fav_news&&r.fav_news.length?`<div class="sub" style="margin:4px 0">${r.fav_news.map(n=>`<span class="badge ${n.kind==="steam"?"f-alert":n.kind==="gone"?"f-gone":"new"}">${esc(n.text)} · ${esc(fmtDate(n.date))}</span>`).join("")}
+      <button class="btn small" id="dfavseen">Viděno</button></div>`:""}<div>${methodBadge(r)}${stateBadge(r)}<span class="badge">${esc(r.source)}</span></div>
+    ${F.showImg&&r.image?`${imgTag(r,"cover")}<div class="sub imgsrc" style="margin-top:-4px">${r.image_src?`Obrázek: ${esc({Steam:"ze Steamu (web ho neuvádí)",SteamGridDB:"obal ze SteamGridDB (web nemá obrázek na výšku)","SteamGridDB (vybráno ručně)":"vybraný ze SteamGridDB"}[r.image_src]||"z jiného webu se stejnou hrou")}`:""}</div>`:""}
+    <div class="kv">
+      <div>Odkaz</div><div><a href="${esc(r.url)}" target="_blank" rel="noopener">Otevřít na webu ↗</a></div>
+      <div>Tým</div><div>${esc(r.team||"—")}</div>
+      <div>Překladatelé</div><div>${esc(r.translators||"—")}</div>
+      <div>Metoda</div><div>${esc(r.eff_method?D.methods[r.eff_method]:"Neuvedeno")} <span class="hint">(${esc(r.eff_method_src||"web neuvádí")})</span></div>
+      <div>Stav na webu</div><div>${esc(r.status_raw||"—")}${r.progress!=null?` · ${r.progress} %`:""}</div>
+      <div>Jazyk</div><div>${esc(langLabel(r.language)||"—")}</div>
+      <div>Platformy</div><div>${esc(r.platforms||"—")}</div>
+      <div>Engine</div><div id="engCell">${engineHtml(r)}${engineLinks(r)} <button class="btn small adm" id="engEdit" title="Doplnit nebo opravit engine, nebo ho zjistit ze souborů hry">Upravit</button></div>
+      <div>Stažení</div><div>${r.downloads!=null?r.downloads.toLocaleString("cs-CZ"):"—"}</div>
+      <div>Uveřejněno</div><div>${fmtDate(r.src_published)||'<span class="hint">web neuvádí</span>'}</div>
+      <div>Aktualizace</div><div>${fmtDate(r.src_updated)||'<span class="hint">web neuvádí</span>'}</div>
+      <div>V databázi od</div><div>${fmtTime(r.first_seen)}</div>
+      <div>Poslední změna</div><div>${fmtTime(r.last_changed)}</div>
+      ${exHtml}
+    </div>
+      <div id="engBox" class="engbox" style="display:none;margin:-6px 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px">
+        <div class="form">
+          <label>Engine<input id="engName" list="engList" value="${esc(r.engine_source==="ručně"?r.engine||"":"")}" placeholder="${esc(r.engine||"např. Unity")}"></label>
+          <label>Verze (nepovinné)<input id="engVer" value="${esc(r.engine_source==="ručně"?r.engine_version||"":"")}" placeholder="${esc(r.engine_version||"např. 2021.3.16f1")}"></label>
+          <datalist id="engList">${(S.engines_known||[]).map(e=>`<option value="${esc(e)}">`).join("")}</datalist>
+        </div>
+        <p><button class="btn primary small" id="engSave">Uložit</button>
+          ${r.engine_source==="ručně"?'<button class="btn small danger" id="engClear">Zrušit ruční zadání</button>':""}</p>
+        <div class="form"><label style="grid-column:1/-1">…nebo zjistit ze souborů hry (prázdné = instalace ve Steamu na tomto počítači)<span class="keyrow">
+          <input id="engPath" placeholder="např. D:\\Hry\\Stasis"><button type="button" class="btn small" id="engDetect">Zjistit ze složky</button></span></label></div>
+      </div>
+    <section class="box adm" style="margin-top:16px"><h2>Funkčnost</h2>
+      ${r.update_alert?`<p class="f-alert badge" style="white-space:normal">⚠ ${esc(r.update_alert_why)} – ověř, jestli čeština funguje.</p>`:""}
+      <div class="fbtns" id="fbtns">${[["funguje","✔ Funguje"],["castecne","◐ Částečně"],["nefunguje","✖ Nefunguje"],["","Neověřeno"]]
+        .map(([k,l])=>`<button class="btn small ${(r.func_status||"")===k?"on":""}" data-f="${k}">${l}</button>`).join("")}</div>
+      <div class="form"><label style="grid-column:1/-1">Poznámka (verze hry, co nefunguje…)<input id="fnote" value="${esc(r.func_note||"")}"></label></div>
+      <p class="hint">${r.func_status?`Naposledy ověřeno ${esc(fmtTime(r.func_date))}. `:""}Potvrzení „Funguje“ po aktualizaci hry upozornění skryje.
+        ${(r.extra||{}).funkcnost?`Web uvádí: ${esc(r.extra.funkcnost)}.`:""}</p>
+      <button class="btn primary" id="fsave">Uložit funkčnost</button>
+    </section>
+    <section class="box"><h2>Aktualizace hry (Steam)</h2>
+      <div class="kv" style="margin:6px 0">
+        <div>App ID</div><div>${r.steam_appid?`<a href="https://store.steampowered.com/app/${r.steam_appid}/" target="_blank" rel="noopener">${r.steam_appid}</a>
+          · <a href="https://steamdb.info/app/${r.steam_appid}/patchnotes/" target="_blank" rel="noopener">SteamDB ↗</a>
+          <span class="hint">(${esc(r.steam_appid_src||"")})</span>`:`<span class="hint">${r.steam_appid_src==="nenalezeno"?"hra na Steamu nenalezena":"zatím nespárováno"}</span>`}</div>
+        <div>Poslední aktualizace</div><div>${r.game_updated?`${esc(fmtDate(r.game_updated))}${r.game_update_url?` – <a href="${esc(r.game_update_url)}" target="_blank" rel="noopener">${esc(r.game_update_title||"patch notes")}</a>`:""}`:'<span class="hint">—</span>'}</div>
+        <div class="adm">Zkontrolováno</div><div class="adm">${r.steam_checked?esc(fmtTime(r.steam_checked)):'<span class="hint">zatím ne</span>'}</div>
+        ${(r.extra||{}).steam_build?`<div>Build (lokalizace.net)</div><div>hra ${esc(r.extra.steam_build)} · čeština ověřena pro ${esc(r.extra.overeny_build||"?")}</div>`:""}
+      </div>
+      <div class="adm"><div class="form"><label>Opravit App ID (číslo nebo odkaz na Steam; prázdné = hledat znovu)<input id="sappid" value="${r.steam_appid_src==="ručně"?r.steam_appid:""}" placeholder="${r.steam_appid||""}"></label></div>
+      <p><button class="btn" id="ssave">Uložit App ID</button> <button class="btn" id="scheck">Zkontrolovat Steam teď</button></p>
+      <h3 style="font-size:14px;margin:14px 0 6px">Titulní obrázek</h3>
+      <p><button class="btn" id="sgdbBtn" title="Vybrat obal 600×900 ze SteamGridDB">SteamGridDB – vybrat obrázek</button>
+        <a class="btn small" href="https://www.steamgriddb.com/search/grids?term=${encodeURIComponent(r.title)}" target="_blank" rel="noopener">Otevřít na SteamGridDB ↗</a>
+        ${r.cover_manual?'<button class="btn small danger" id="sgdbReset">Zrušit vybraný obrázek</button>':""}</p>
+      <div id="sgdbPick"></div>
+      <div class="form"><label>…nebo vlož adresu obrázku (např. zkopírovanou ze SteamGridDB)<span class="keyrow">
+        <input id="coverUrl" placeholder="https://cdn2.steamgriddb.com/grid/…"><button type="button" class="btn small" id="coverUrlSave">Použít</button></span></label></div></div>
+    </section>
+    <section class="box adm"><h2>Ruční úprava</h2>
+      <div class="form">
+        <label>Metoda tohoto překladu<select id="ovm">${mOpts}</select></label>
+        <label>Stav<select id="ovs">${sOpts}</select></label>
+      </div>
+      ${r.team?`<div class="form" style="margin-top:10px"><label>Výchozí metoda pro celý tým „${esc(r.team)}“
+        <select id="ovt"><option value="">— nenastaveno —</option>${METHOD_ORDER.map(m=>`<option value="${m}" ${teamOv&&teamOv.method===m?"selected":""}>${D.methods[m]}</option>`).join("")}</select></label></div>
+        <p class="hint">Týmové nastavení se použije u překladů, kde web metodu sám neuvádí.</p>`:""}
+      <button class="btn primary" id="ovsave">Uložit</button>
+    </section>`;
+  $("#drawer").classList.add("open");
+  $("#dfav").onclick=()=>toggleFav(r.id);
+  $("#drawer").querySelectorAll("[data-gsw]").forEach(b=>b.onclick=()=>openDetail(+b.dataset.gsw));
+  if($("#adel")) $("#adel").onclick=async()=>{if(!confirm(`Trvale smazat „${r.title}“ z archivu? Údaje se nedají obnovit (jen ze zálohy).`))return;
+    await api("/api/archive_delete",{id:r.id});closeDetail();await refresh();toast("Smazáno z archivu")};
+  if($("#dfavseen")) $("#dfavseen").onclick=async()=>{await api("/api/fav_seen",{ids:[r.id]});await refresh();openDetail(r.id)};
+  let fsel=r.func_status||"";
+  $("#fbtns").querySelectorAll("button").forEach(b=>b.onclick=()=>{fsel=b.dataset.f;$("#fbtns").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b))});
+  $("#fsave").onclick=async()=>{await api("/api/func",{id:r.id,status:fsel,note:$("#fnote").value});await refresh();openDetail(r.id);toast("Funkčnost uložena")};
+  const pickCover=async url=>{await api("/api/cover_set",{game_key:r.game_key,url});await refresh();openDetail(r.id);
+    toast(url?"Obrázek nastaven pro všechny překlady této hry":"Vybraný obrázek zrušen")};
+  const sgdbShow=async(sgdb_id)=>{const box=$("#sgdbPick"); box.innerHTML='<p class="hint">Načítám ze SteamGridDB…</p>';
+    const x=await api("/api/sgdb_browse",{game_key:r.game_key,sgdb_id});
+    if(x.error==="nokey"){box.innerHTML=`<p class="hint">Pro výběr přímo tady je potřeba klíč SteamGridDB (Zdroje a nastavení → Klíč SteamGridDB).
+      Bez klíče otevři SteamGridDB tlačítkem vedle, klikni pravým na obrázek → Kopírovat adresu obrázku a vlož ji do pole níže.</p>`;return}
+    if(x.error){box.innerHTML=`<p class="hint">${esc(x.error)}</p>`;return}
+    let h="";
+    if(x.games&&x.games.length) h+=`<p class="hint">Hra na SteamGridDB: ${x.games.map(g=>`<button class="btn small ${g.id===x.sgdb_id?"on":""}" data-sg="${g.id}">${esc(g.name)}${g.year?` (${g.year})`:""}</button>`).join(" ")}</p>`;
+    h+=x.grids&&x.grids.length?`<div class="sgdb-grid">${x.grids.map(g=>`<button class="sgdb-item" data-url="${esc(g.url)}" title="${esc((g.style||"")+(g.author?" · "+g.author:""))}"><img src="${esc(g.thumb)}" loading="lazy" referrerpolicy="no-referrer"></button>`).join("")}</div>
+      <p class="hint">Kliknutím obrázek vybereš – použije se u všech překladů této hry.</p>`
+      :`<p class="hint">${x.games&&x.games.length?"Vyber správnou hru.":"Na SteamGridDB se nic nenašlo – zkus Otevřít na SteamGridDB a vložit adresu ručně."}</p>`;
+    box.innerHTML=h;
+    box.querySelectorAll("[data-sg]").forEach(b=>b.onclick=()=>sgdbShow(+b.dataset.sg));
+    box.querySelectorAll("[data-url]").forEach(b=>b.onclick=()=>pickCover(b.dataset.url));
+  };
+  $("#sgdbBtn").onclick=()=>sgdbShow();
+  $("#engEdit").onclick=()=>{const b=$("#engBox");b.style.display=b.style.display==="none"?"":"none";if(b.style.display===""){b.scrollIntoView({behavior:"smooth",block:"nearest"});$("#engName").focus({preventScroll:true})}};
+  $("#engSave").onclick=async()=>{const e=$("#engName").value.trim(); if(!e) return toast("Napiš název enginu");
+    await api("/api/engine_set",{game_key:r.game_key,engine:e,version:$("#engVer").value}); await refresh(); openDetail(r.id); toast("Engine uložen")};
+  const ec=$("#engClear"); if(ec) ec.onclick=async()=>{await api("/api/engine_set",{game_key:r.game_key,engine:""}); await refresh(); openDetail(r.id);
+    toast("Ruční zadání zrušeno – engine se zjistí znovu automaticky")};
+  $("#engDetect").onclick=async()=>{const b=$("#engDetect"); b.disabled=true; b.textContent="Zjišťuji…";
+    const x=await api("/api/engine_detect",{game_key:r.game_key,path:$("#engPath").value}); b.disabled=false; b.textContent="Zjistit ze složky";
+    if(x.error) return toast(x.error); await refresh(); openDetail(r.id);
+    toast(`Engine: ${x.engine}${x.version?" "+x.version:""}${x.detail?" ("+x.detail+")":""}`)};
+  if($("#sgdbReset")) $("#sgdbReset").onclick=()=>pickCover(null);
+  $("#coverUrlSave").onclick=()=>{const u=$("#coverUrl").value.trim(); if(!/^https:\/\//.test(u)) return toast("Vlož adresu obrázku začínající https://"); pickCover(u)};
+  $("#ssave").onclick=async()=>{const x=await api("/api/steam_appid",{game_key:r.game_key,appid:$("#sappid").value});
+    if(x.error) return toast(x.error); await refresh(); openDetail(r.id); toast(x.appid?"App ID uloženo – aktualizace se zkontroluje při příští kontrole":"App ID se příště vyhledá znovu")};
+  $("#scheck").onclick=async()=>{const x=await api("/api/steam_recheck",{game_keys:[r.game_key]});
+    toast(x.mode==="queued"||x.mode==="already"?"Hra přidána do běžící kontroly Steamu":"Kontrola hry na Steamu spuštěna – výsledek se ukáže za chvíli");refreshStatus()};
+  $("#ovsave").onclick=async()=>{
+    await api("/api/override",{id:r.id,method:$("#ovm").value,state:$("#ovs").value});
+    if($("#ovt")) await api("/api/team_override",{team:r.team,method:$("#ovt").value});
+    S=await api("/api/status"); await refresh(); openDetail(r.id); toast("Uloženo");
+  };
+}
+async function toggleFav(id){
+  const r=findRow(id); if(!r) return;
+  await api("/api/fav",{id,on:!r.favorite}); toast(r.favorite?"Odebráno z oblíbených":"Přidáno do oblíbených ★");
+  await refresh(); if($("#drawer").classList.contains("open")) openDetail(id);
+}
+// české popisky doplňkových údajů z webů (interně se ukládají bez diakritiky)
+const EXTRA_LABELS={
+  "kategorie":"Kategorie","korektura_%":"Korektura","testovani_%":"Testování","steam":"Steam",
+  "steam_build":"Build hry (Steam)","overeny_build":"Ověřený build češtiny","build_aktualizovan":"Build aktualizován",
+  "dostupnost":"Dostupnost","metoda_web":"Metoda podle webu","funkcnost":"Funkčnost podle webu",
+  "patron":"Patron","tier":"Přístup","kvalita":"Kvalita překladu",
+  "verze_prekladu":"Verze překladu","pro_verzi_hry":"Pro verzi hry","velikost":"Velikost","soubor":"Soubor",
+  "web_prekladu":"Web překladu","zobrazeni_stranky":"Zobrazení stránky","popis":"Popis",
+  "verze":"Verze překladu","zobrazeni":"Zobrazení stránky","cena":"Cena","odkaz_hry":"Odkaz na hru",
+  "verze_cestiny":"Verze češtiny","ai_model":"AI model","zanr":"Žánr","typ_web":"Typ podle webu",
+  "typ_prekladu":"Typ překladu","balicek":"Ke stažení jako",
+};
+const EXTRA_VALUES={
+  dostupnost:{web_only:"jen ke stažení z webu",external:"externí odkaz",steam_workshop:"Steam Workshop",both:"web i externí odkaz"},
+  tier:{free:"zdarma",patron:"pro patrony",premium:"prémiový"},
+};
+const EXTRA_HIDE=new Set(["historie_verzi"]);
+// odpověď /api/scan: spuštěno / přidáno do běžící kontroly / už běží
+function scanMsg(r,startedText){
+  if(r.mode==="queued") return "Přidáno do běžící kontroly – web se zkontroluje souběžně s ostatními (stejný server až po dokončení)";
+  if(r.mode==="already") return "Tenhle web se už kontroluje nebo čeká ve frontě";
+  return r.started?startedText:"Kontrola už běží";
+}
+// přepínání mezi překlady téže hry přímo v detailu (bez odchodu na web)
+function gameSiblings(r){
+  const a=(D.byKey[r.game_key]||[]).slice();
+  if(!a.some(o=>o.id===r.id)) a.push(r);          // archivní položka
+  return a.sort(gameRank);                         // podle aktuálně vybraného týmu
+}
+function switcherHtml(r){
+  const a=gameSiblings(r); if(a.length<2) return "";
+  const i=a.findIndex(o=>o.id===r.id);
+  return `<div class="gsw"><div class="gsw-head"><button class="btn small" data-gsw="${a[(i-1+a.length)%a.length].id}" title="Předchozí překlad (←)">◀</button>
+    <span><b>Překlad ${i+1} z ${a.length}</b> této hry</span><button class="btn small" data-gsw="${a[(i+1)%a.length].id}" title="Další překlad (→)">▶</button></div>
+    <div class="gsw-list">${a.map(o=>`<button class="gsw-item ${o.id===r.id?"on":""}" data-gsw="${o.id}">
+      <b>${esc(o.source)}</b> · ${esc(o.team||"?")} <span class="sub">— ${esc(o.eff_method?D.methods[o.eff_method]:"neuvedeno")} · ${esc(D.states[o.eff_state]||"")}${o.src_updated?` · ⟳ ${esc(fmtDate(o.src_updated))}`:""}${o.language&&o.language!=="CS"?` · ${esc(o.language)}`:""}</span></button>`).join("")}</div></div>`;
+}
+function closeDetail(){$("#drawer").classList.remove("open");SEL=null;markSel()}
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeDetail();
+  if((e.key==="ArrowLeft"||e.key==="ArrowRight")&&$("#drawer").classList.contains("open")&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){
+    const b=$("#drawer").querySelectorAll(".gsw-head [data-gsw]")[e.key==="ArrowLeft"?0:1]; if(b){e.preventDefault();b.click()}}});
+
+// -------------------------------------------------------- suggestions
+function renderSuggestions(){
+  const SRC_ORDER=(S.sources||[]).map(x=>x.name), srcRank=n=>{const i=SRC_ORDER.indexOf(n); return i<0?999:i};
+  const sources=[...new Set(D.suggestions.map(g=>g.source))].sort((a,b)=>srcRank(a)-srcRank(b)||a.localeCompare(b,"cs"));
+  $("#main").innerHTML=`<div class="filters">
+    <input type="search" id="sq" placeholder="Hledat návrh…" value="${esc(sugF.q)}">
+    <select id="ssrc"><option value="">Všechny weby</option>${sources.map(s=>`<option ${s===sugF.source?"selected":""}>${esc(s)}</option>`).join("")}</select>
+    <select id="ssort"><option value="votes">Nejvíc hlasů</option><option value="new">Nejnovější</option><option value="title">Název A–Z</option></select>
+    <label class="chk"><input type="checkbox" id="shide" ${sugF.hideExisting?"checked":""}> Skrýt hry, které už překlad mají</label>
+  </div><div id="sres"></div>`;
+  $("#ssort").value=sugF.sort;
+  const upd=(k,v)=>{sugF[k]=v;save("sugFilters",{sort:sugF.sort,hideExisting:sugF.hideExisting});renderSugList()};
+  $("#sq").oninput=e=>upd("q",e.target.value); $("#ssrc").onchange=e=>upd("source",e.target.value);
+  $("#ssort").onchange=e=>upd("sort",e.target.value); $("#shide").onchange=e=>upd("hideExisting",e.target.checked);
+  renderSugList();
+}
+function renderSugList(){
+  const q=norm(sugF.q).trim().split(/\s+/).filter(Boolean);
+  let rows=D.suggestions.filter(g=>(!sugF.source||g.source===sugF.source)&&q.every(w=>g._s.includes(w))&&!(sugF.hideExisting&&g._has.length));
+  rows.sort({votes:(a,b)=>(b.votes||0)-(a.votes||0),new:(a,b)=>(b.src_created||b.first_seen||"").localeCompare(a.src_created||a.first_seen||""),title:(a,b)=>a.title.localeCompare(b.title,"cs")}[sugF.sort]);
+  const shown=rows.slice(0,limit);
+  $("#sres").innerHTML=`<div class="hint" style="margin-bottom:6px">${rows.length} návrhů</div><div class="cards">${shown.map(g=>{
+    const ex=g.extra||{}; const has=g._has;
+    return `<div class="card">${g.votes!=null?`<span class="votes" title="Hlasy">★ ${g.votes}</span>`:""}
+      <h4><a href="${esc(g.url)}" target="_blank" rel="noopener">${esc(g.title)}</a></h4>
+      <div>${isNew(g)?'<span class="badge new">NOVÉ</span>':""}<span class="badge">${esc(g.source)}</span>${g.status_raw?`<span class="badge">${esc(g.status_raw)}</span>`:""}${ex.cena?`<span class="badge">${esc(ex.cena)}</span>`:""}</div>
+      ${g.interested?`<div class="sub" style="margin-top:6px">Zvažují: ${esc(g.interested)}</div>`:""}
+      ${has.length?`<div class="sub ok" style="margin-top:6px">✔ Překlad existuje: ${has.slice(0,3).map(h=>`<a href="#" onclick="openDetail(${h.id});return false">${esc(h.source)} (${esc(D.states[h.eff_state]||"")})</a>`).join(", ")}</div>`:""}
+      ${g.note?`<div class="note">${esc(g.note)}</div>`:""}
+      <div class="sub" style="margin-top:6px">${g.author?`Navrhl: ${esc(g.author)} · `:""}${fmtDate(g.src_created||g.first_seen)}${ex.odkaz_hry?` · <a href="${esc(ex.odkaz_hry)}" target="_blank" rel="noopener">obchod ↗</a>`:ex.steam?` · <a href="${esc(ex.steam)}" target="_blank" rel="noopener">Steam ↗</a>`:""}</div>
+    </div>`}).join("")}</div>${rows.length>limit?`<div class="more"><button class="btn" id="smore">Zobrazit další</button></div>`:""}
+    ${!rows.length?`<div class="empty">Žádné návrhy.</div>`:""}`;
+  const sm=$("#smore"); if(sm) sm.onclick=()=>{limit+=300;renderSugList()};
+}
+
+// --------------------------------------------------------------- teams
+function renderTeams(){
+  const T={};
+  D.translations.forEach(r=>{const k=r.team||"(neuvedeno)";const t=T[k]=T[k]||{team:k,src:new Set(),done:0,wip:0,ai:0,human:0,none:0,last:"",people:new Set()};
+    t.src.add(r.source); DONE.has(r.eff_state)?t.done++:t.wip++; r.is_ai?t.ai++:r.eff_method?t.human++:t.none++;
+    if((r.src_updated||"")>t.last)t.last=r.src_updated||""; (r.translators||"").split(", ").filter(Boolean).forEach(p=>t.people.add(p))});
+  const ov=Object.fromEntries((S.team_overrides||[]).map(o=>[o.team,o.method]));
+  const rows=Object.values(T).sort((a,b)=>(b.done+b.wip)-(a.done+a.wip));
+  $("#main").innerHTML=`<div class="filters"><input type="search" id="tq" placeholder="Hledat tým…"></div>
+  <p class="hint">Kliknutím na název zobrazíš překlady týmu. „Výchozí metoda“ se použije u překladů, kde web metodu neuvádí (např. lokalizace.net, Herní překlady).</p>
+  <table class="t"><thead><tr><th>Tým</th><th>Weby</th><th>Hotovo</th><th>Probíhá</th><th>AI / ruční / neuvedeno</th><th>Poslední aktualizace</th><th>Výchozí metoda</th></tr></thead><tbody id="tb"></tbody></table>`;
+  const draw=()=>{const q=norm($("#tq").value);
+    $("#tb").innerHTML=rows.filter(t=>norm(t.team+" "+[...t.people].join(" ")).includes(q)).map(t=>`<tr>
+      <td><a href="#" data-team="${esc(t.team)}">${esc(t.team)}</a>${t.people.size&&!(t.people.size===1&&t.people.has(t.team))?`<div class="sub">${esc([...t.people].slice(0,6).join(", "))}${t.people.size>6?"…":""}</div>`:""}</td>
+      <td class="sub">${esc([...t.src].join(", "))}</td><td>${t.done}</td><td>${t.wip}</td>
+      <td><span class="badge m-ai">${t.ai}</span><span class="badge m-rucni">${t.human}</span><span class="badge m-none">${t.none}</span></td>
+      <td class="sub">${fmtDate(t.last)}</td>
+      <td>${t.team==="(neuvedeno)"?"":`<select data-ov="${esc(t.team)}"><option value="">—</option>${METHOD_ORDER.map(m=>`<option value="${m}" ${ov[t.team]===m?"selected":""}>${D.methods[m]}</option>`).join("")}</select>`}</td></tr>`).join("");
+    $("#tb").querySelectorAll("a[data-team]").forEach(a=>a.onclick=e=>{e.preventDefault();F.team=a.dataset.team;F.q="";tab=T[a.dataset.team].done?"done":"wip";render()});
+    $("#tb").querySelectorAll("select[data-ov]").forEach(s=>s.onchange=async()=>{await api("/api/team_override",{team:s.dataset.ov,method:s.value});S=await api("/api/status");await refresh();toast("Uloženo")});
+  };
+  $("#tq").oninput=draw; draw();
+}
+
+// ------------------------------------------------------------- sources
+const SET_LABELS={interval_hours:["Běžná kontrola každých (hodin)","Jak často hledat nové češtiny"],
+  catchup_minutes:["Dohánění detailů každých (minut)","Když zbývají nestažené detaily (hlavně při prvním spuštění)"],
+  startup_delay_minutes:["Prodleva po startu PC (minut)","Ať se kontrola nepere se startem systému"],
+  min_delay:["Pauza mezi dotazy na 1 server (s)","Minimum; vyšší hodnotu z robots.txt (Crawl-delay) respektuje"],
+  jitter:["Náhodná přidaná pauza (s)",""], budget_per_host:["Max. dotazů na server za běh","Pojistka proti přetížení"],
+  full_rescan_days:["Plná kontrola jednou za (dní)","Jinak se stahují jen přírůstky"],
+  engine_wikidata:["Engine her z PCGamingWiki a Wikidat","Dohledávat engine her (i s verzí) na PCGamingWiki, záložně na Wikidatech. 1 = ano. Nainstalované hry ve Steamu se rozpoznají ze souborů vždy (bez internetu)"],
+  steam_check:["Kontrola aktualizací her (Steam)","Kontrolovat aktualizace her na Steamu. 1 = ano (oficiální Steam API, ne SteamDB)"],
+  steam_recheck_hours:["Kontrola aktivní hry (h)","Hry aktualizované na Steamu za posledních 12 měsíců a oblíbené kontrolovat jednou za X hodin (výchozí 12)"],
+  steam_recheck_inactive_hours:["Kontrola neaktivní hry (h)","Hry bez aktualizace přes rok kontrolovat jednou za X hodin (výchozí 72 = 3 dny)"],
+  steam_delay:["Pauza mezi dotazy na Steam (s)","Pauza mezi dotazy na Steam API, minimum 1 s"],
+  steam_rate_5min:["Steam: max. dotazů za 5 min","Klouzavé okno pro všechny dotazy na Steam (obchod, API, Workshop) včetně opakování. Po 429/403 pauza 60 s a zpomalení, po dvou 403 za sebou pauza 5 min."],
+  steam_api_key:["Klíč Steam Web API","Zdarma na steamcommunity.com/dev/apikey – zpřesní párování her se Steamem"],
+  sgdb_api_key:["Klíč SteamGridDB","Zdarma po přihlášení na steamgriddb.com – obaly her na výšku (600×900) tam, kde web nemá vhodný obrázek"],
+  respect_robots:["Respektovat robots.txt","1 = ano (doporučeno)"],
+  update_url:["Adresa aktualizací","Odkaz na soubor verze.json (Google Disk, sdílený „Kdokoli s odkazem“). Prázdné = výchozí adresa programu"],
+  browser_fallback:["Hlavičky prohlížeče při 401/403","Při odmítnutí (HTTP 401/403) zkusit hlavičky běžného prohlížeče. 1 = ano; pauzy a limity platí dál"], port:["Port rozhraní","Změna se projeví po restartu"]};
+function renderSources(){
+  const st=S.settings||{}, au=S.autostart||{};
+  $("#main").innerHTML=`
+  <section class="box"><h2>Zdroje</h2><div id="srcTable"></div></section>
+  <section class="box" id="wsBox"><h2>Návrhy ze Steam Workshopu</h2>
+    <p class="hint">Češtiny a slovenčiny her nalezené na Steam Workshopu. Do databáze se dostanou až po schválení;
+    zamítnuté se už nenabídnou. Překlady modů se nenabízejí.</p><div id="wsList">Načítám…</div></section>
+  <section class="box" id="webBox"><h2>Webová verze (statická stránka)</h2>
+    <p class="hint">Stránka pro veřejnost: seznam, filtry, výběr webů pro hledání a detail – bez nastavení a úprav.
+    Oblíbené si každý návštěvník ukládá ve svém prohlížeči. Data bez osobních údajů a klíčů.
+    Zveřejňuje se na <b>GitHub Pages</b> (zdarma) – postup je v README, kapitola Webová verze.</p>
+    <form id="webForm" class="form" onsubmit="return false">
+      <label>Repozitář GitHubu (uživatel/repozitář)<input name="web_github_repo" value="${esc(st.web_github_repo||"")}" placeholder="Starsoul/databaze-cestin"></label>
+      <label>Větev<input name="web_github_branch" value="${esc(st.web_github_branch||"main")}"></label>
+      <label>Token GitHubu (jen pro tento repozitář)<input name="web_github_token" type="password" autocomplete="off" value="${esc(st.web_github_token||"")}"></label>
+      <label>Název stránky<input name="web_title" value="${esc(st.web_title||"Databáze češtin")}"></label>
+      <label title="Kód webu na goatcounter.com – počitadlo návštěv bez cookies. Prázdné = bez počitadla.">Počitadlo návštěv (kód GoatCounter)<input name="web_counter" value="${esc(st.web_counter||"")}" placeholder="např. databazecestin"></label>
+      <label class="chk" style="align-self:end;display:flex;flex-direction:row;align-items:center;gap:8px;padding-bottom:8px"><input type="checkbox" id="webAuto" ${st.web_auto==="1"?"checked":""}> Zveřejnit automaticky po každé kontrole</label>
+    </form>
+    <p><button class="btn primary" id="webSave">Uložit</button>
+      <button class="btn" id="webExport" title="Vytvoří stránku do složky data\\web – otevři v ní index.html">Vytvořit do složky (náhled)</button>
+      <button class="btn" id="webPublish">Zveřejnit teď</button></p>
+    <p class="hint" id="webInfo">${S.web&&S.web.last_at?`Naposledy zveřejněno ${esc(fmtTime(S.web.last_at))}: <a href="${esc(S.web.url)}" target="_blank" rel="noopener">${esc(S.web.url)}</a>`:"Zatím nezveřejněno."}
+      Náhled: <code>${esc((S.web||{}).dir||"data\\web")}\\index.html</code></p>
+  </section>
+  <section class="box"><h2>Přidat adresu</h2>
+    <form id="addForm" class="form" onsubmit="return false">
+      <label style="grid-column:span 2">Adresa (výpis překladů, návrhů nebo RSS kanál)<input name="url" required placeholder="https://…"></label>
+      <label>Typ<select name="kind"><option value="translations">Překlady</option><option value="suggestions">Návrhy na překlad</option></select></label>
+      <label>Název (nepovinné)<input name="name"></label>
+      <label>Výchozí metoda (když ji web neuvádí)<select name="default_method"><option value="">—</option>${METHOD_ORDER.map(m=>`<option value="${m}">${D.methods[m]}</option>`).join("")}</select></label>
+      <label>&nbsp;<button class="btn primary" id="addBtn">Přidat</button></label>
+    </form>
+    <p class="hint">Známé weby (lokalizace.net, komunitni-preklady.org, hernipreklady.cz, jsemgamer.cz) mají vlastní přesný parser. U ostatních se použije obecný parser – najde opakující se odkazy na stránce, nebo přečte RSS kanál. Pokud web RSS má, je to nejšetrnější volba.</p>
+  </section>
+  <section class="box"><h2>Plánování a šetrnost</h2>
+    <form id="setForm" class="form" onsubmit="return false">
+      ${Object.entries(SET_LABELS).map(([k,[l,h]])=>k==="sgdb_api_key"
+        ?`<label title="${esc(h)}">${l}<span class="keyrow"><input name="${k}" id="sgdbKey" type="password" autocomplete="off" value="${esc(st[k]??"")}">
+            <a class="btn small" href="https://www.steamgriddb.com/profile/preferences/api" target="_blank" rel="noopener" title="Otevře nastavení SteamGridDB s API klíčem (po přihlášení přes Steam)">Získat ↗</a>
+            <button type="button" class="btn small" id="sgdbKeyPaste" title="Vložit klíč ze schránky">Vložit</button></span></label>`
+        :k==="steam_api_key"
+        ?`<label title="${esc(h)}">${l}<span class="keyrow"><input name="${k}" id="steamKey" type="password" autocomplete="off" value="${esc(st[k]??"")}">
+            <a class="btn small" href="https://steamcommunity.com/dev/apikey" target="_blank" rel="noopener" title="Otevře stránku Steamu s tvým klíčem (po přihlášení). Při prvním vytvoření zadej jako doménu: localhost">Získat ↗</a>
+            <button type="button" class="btn small" id="steamKeyPaste" title="Vložit klíč ze schránky">Vložit</button></span></label>`
+        :`<label title="${esc(h)}">${l}<input name="${k}" type="text" autocomplete="off" value="${esc(st[k]??"")}"></label>`).join("")}
+      <label>&nbsp;<button class="btn primary" id="setBtn">Uložit nastavení</button></label>
+    </form>
+  </section>
+  <section class="box"><h2>Spouštění</h2>
+    ${au.supported?`<label class="chk" style="font-size:14px;color:var(--text)"><input type="checkbox" id="auto" ${au.enabled?"checked":""}> Spouštět automaticky po přihlášení do Windows (na pozadí)</label>
+      <p class="hint">Vytvoří zástupce ve složce Po spuštění: ${esc(au.path||"")}</p>`:`<p class="hint">Automatické spuštění lze nastavit jen ve Windows.</p>`}
+    <h2 style="margin-top:18px">Záloha a přenos databáze</h2>
+    <p class="hint">Pro přenos na jiný počítač nekopíruj soubor <code>data\cestiny.db</code> za běhu aplikace – nejnovější data
+      jsou v pomocném souboru <code>-wal</code> a kopie by byla poškozená. Použij zálohu: je ucelená i za běhu.</p>
+    <p><label class="chk" style="font-size:14px;color:var(--text)" title="Bez zaškrtnutí vznikne základ databáze pro ostatní: načtené češtiny ze všech webů, spárování se Steamem a obrázky – bez klíčů, oblíbených, ručních úprav metod a stavů, funkčnosti a ručně vybraných obrázků.">
+      <input type="checkbox" id="bkPersonal"> Včetně osobních údajů – klíče, oblíbené, úpravy, funkčnost, vybrané obrázky (záloha jen pro sebe)</label></p>
+    <p class="hint" id="bkHint">Bez zaškrtnutí se uloží <b>základ databáze pro ostatní</b> – jen načtená data z webů, bez tvých klíčů a osobních úprav.</p>
+    <p><a class="btn primary" id="bkLink" href="/api/backup.db?osobni=0" download>Stáhnout zálohu databáze</a>
+      <label class="btn" style="cursor:pointer">Obnovit ze zálohy…<input type="file" id="restoreFile" accept=".db" style="display:none"></label></p>
+    <p><label class="chk" style="font-size:14px;color:var(--text)" title="Při obnovení si aplikace z dosavadní databáze převezme nastavení a klíče, oblíbené, ručně nastavené metody a stavy, funkčnost, týmová nastavení, vybrané obrázky, opravená App ID a vlastní zdroje. Hodí se při nahrání základu databáze od někoho jiného.">
+      <input type="checkbox" id="rsKeep" checked> Při obnovení ponechat moje osobní údaje (klíče, oblíbené, úpravy, funkčnost, vybrané obrázky)</label></p>
+    <p class="hint">Obnovení nahradí databázi tohoto počítače zálohou (původní se uloží do složky <code>data\predchozi-…</code>)
+      a aplikace se restartuje. Klíč záložky pro ruční import se přenese se zálohou.</p>
+    <h2 style="margin-top:18px">Aktualizace programu</h2>
+    <p class="hint">${(()=>{const u=S.update||{};
+      if(!u.configured) return "Adresa aktualizací není nastavená (pole Adresa aktualizací výše).";
+      return `Máš verzi ${esc(u.current)}. ${u.latest?(u.available?`<b>K dispozici je ${esc(u.latest)}.</b>`:`Nejnovější vydaná: ${esc(u.latest)} – máš aktuální.`):""}
+        ${u.checked_at?`Naposledy zkontrolováno ${esc(fmtTime(u.checked_at))}.`:""} ${u.error?`<span style="color:#ec5a5f">Chyba: ${esc(u.error)}</span>`:""}`})()}</p>
+    <p><button class="btn" id="updCheck">Zkontrolovat aktualizace</button>
+      ${(S.update||{}).available?'<button class="btn primary" id="updInstall2">Aktualizovat</button>':""}</p>
+    <p><button class="btn" id="fullBtn" title="Pro jeden web použij tlačítko Plná v tabulce zdrojů">Plná kontrola všech zdrojů</button> <button class="btn danger" id="quitBtn">Ukončit aplikaci</button></p>
+    <p class="hint">Data: ${esc(S.data_dir||"")} · verze ${esc(S.version||"")} · autor ${esc(S.author||"")}</p>
+  </section>`;
+  renderSourcesLive(); renderWorkshop();
+  $("#addBtn").onclick=async()=>{const f=new FormData($("#addForm"));const b=Object.fromEntries(f.entries());
+    const r=await api("/api/sources",b); if(r.error) return toast(r.error);
+    toast("Přidáno – parser: "+(S.adapters[r.detected]||r.detected)); S=await api("/api/status"); renderSources()};
+  const kp=$("#steamKeyPaste"); if(kp) kp.onclick=async()=>{
+    try{const t=(await navigator.clipboard.readText()).trim();
+      const m=t.match(/[0-9A-F]{32}/i); if(!m) return toast("Ve schránce není klíč Steam Web API (32 znaků)");
+      $("#steamKey").value=m[0].toUpperCase();
+      await api("/api/settings",{steam_api_key:m[0].toUpperCase()}); S=await api("/api/status");
+      toast("Klíč vložen a uložen – seznam her se ze Steamu načte při příští kontrole");
+    }catch(e){toast("Prohlížeč nepovolil čtení schránky – vlož klíč do pole ručně (Ctrl+V) a ulož")}};
+  const sp=$("#sgdbKeyPaste"); if(sp) sp.onclick=async()=>{
+    try{const t=(await navigator.clipboard.readText()).trim();
+      const m=t.match(/\b[0-9a-f]{32}\b/i); if(!m) return toast("Ve schránce není klíč SteamGridDB (32 znaků)");
+      $("#sgdbKey").value=m[0].toLowerCase();
+      await api("/api/settings",{sgdb_api_key:m[0].toLowerCase()}); S=await api("/api/status");
+      toast("Klíč SteamGridDB uložen – obaly se dohledají při příští kontrole Steamu");
+    }catch(e){toast("Prohlížeč nepovolil čtení schránky – vlož klíč do pole ručně (Ctrl+V) a ulož")}};
+  const webSave=async()=>{const b=Object.fromEntries(new FormData($("#webForm")).entries()); b.web_auto=$("#webAuto").checked?"1":"0";
+    await api("/api/settings",b); S=await api("/api/status")};
+  $("#webSave").onclick=async()=>{await webSave();toast("Nastavení webové verze uloženo")};
+  $("#webExport").onclick=async()=>{await webSave(); const x=await api("/api/web_export",{});
+    toast(x.error?"Chyba: "+x.error:`Webová verze vytvořena (${Math.round(x.size/1024)} kB) – otevři ${x.dir}\\index.html`)};
+  $("#webPublish").onclick=async()=>{const b=$("#webPublish"); b.disabled=true; b.textContent="Zveřejňuji…"; await webSave();
+    const x=await api("/api/web_publish",{}); b.disabled=false; b.textContent="Zveřejnit teď";
+    if(x.error) return toast("Zveřejnění se nepovedlo: "+x.error); S=await api("/api/status"); render();
+    toast(`Zveřejněno (commit ${x.commit}) – stránka se na GitHub Pages obnoví do minuty`)};
+  $("#setBtn").onclick=async()=>{const b=Object.fromEntries(new FormData($("#setForm")).entries());await api("/api/settings",b);S=await api("/api/status");toast("Nastavení uloženo")};
+  if($("#auto")) $("#auto").onchange=async e=>{const r=await api("/api/autostart",{enabled:e.target.checked}); if(r.error){toast(r.error);e.target.checked=!e.target.checked} else toast(r.enabled?"Automatické spuštění zapnuto":"Automatické spuštění vypnuto")};
+  $("#updCheck").onclick=async()=>{const u=await api("/api/update_check",{}); S=await api("/api/status"); renderSources(); renderBanner();
+    toast(u.error?"Kontrola se nepovedla: "+u.error:!u.configured?"Není nastavená adresa aktualizací":u.available?`K dispozici je verze ${u.latest}`:"Máš nejnovější verzi")};
+  if($("#updInstall2")) $("#updInstall2").onclick=installUpdate;
+  const bk=$("#bkPersonal"); if(bk) bk.onchange=()=>{ $("#bkLink").href="/api/backup.db?osobni="+(bk.checked?1:0);
+    $("#bkHint").innerHTML=bk.checked?"Uloží se <b>úplná záloha pro tebe</b> – včetně klíčů a všech tvých úprav. Nikomu ji neposílej."
+      :"Bez zaškrtnutí se uloží <b>základ databáze pro ostatní</b> – jen načtená data z webů, bez tvých klíčů a osobních úprav."};
+  $("#fullBtn").onclick=async()=>{const r=await api("/api/scan",{full:true});toast(r.started?"Plná kontrola spuštěna":"Kontrola už běží");refreshStatus()};
+  $("#restoreFile").onchange=async e=>{const f=e.target.files[0]; if(!f) return;
+    const keep=$("#rsKeep")&&$("#rsKeep").checked;
+    if(!confirm(`Nahradit databázi tohoto počítače zálohou „${f.name}“?\n\n${keep?"Tvoje osobní údaje (klíče, oblíbené, úpravy, funkčnost, vybrané obrázky) se převezmou do nové databáze.":"Osobní údaje se NEPŘEVEZMOU – nová databáze bude přesně podle zálohy."}\nPůvodní databáze se uloží do složky data. Aplikace se restartuje.`)){e.target.value="";return}
+    toast("Nahrávám a ověřuji zálohu…");
+    const r=await fetch("/api/restore?ponechat="+(keep?1:0),{method:"POST",headers:{"Content-Type":"application/octet-stream"},body:f}).then(r=>r.json()).catch(()=>({error:"spojení přerušeno"}));
+    if(r.error){toast(r.error);e.target.value="";return}
+    document.body.innerHTML='<div class="empty">Záloha ověřena. Aplikace se restartuje a vymění databázi…<br>Stránka se sama obnoví.</div>';
+    const port=location.port; let tries=0;
+    const wait=async()=>{tries++; await new Promise(r=>setTimeout(r,1500));
+      try{const v=await fetch("/api/ping",{cache:"no-store"}).then(r=>r.json()); if(v&&tries>2){location.reload();return}}catch(e){}
+      if(tries<40) wait(); else document.body.innerHTML='<div class="empty">Aplikace se nespustila automaticky – spusť ji ručně (Spustit.bat).</div>'};
+    wait()};
+  $("#quitBtn").onclick=async()=>{if(!confirm("Ukončit aplikaci? Plánované kontroly poběží až po dalším spuštění."))return;await api("/api/quit",{});document.body.innerHTML='<div class="empty">Aplikace ukončena. Okno můžeš zavřít.</div>'};
+}
+async function renderWorkshop(){
+  const box=$("#wsList"); if(!box) return;
+  let d; try{ d=await api("/api/workshop"); }catch(e){ box.textContent="Nepodařilo se načíst."; return; }
+  if(!renderWorkshop._names){ renderWorkshop._names=true;      // jednou za načtení: doplnit chybějící jména autorů
+    api("/api/workshop_names",{}).then(x=>{ if(x&&x.names){ refresh(); toast(`Doplněna jména překladatelů ze Steam Workshopu: ${x.names}`); } }).catch(()=>{}); }
+  const c=d.counts||{};
+  const head=`<p class="hint">Schváleno ${c.schvaleno||0} · zamítnuto ${c.zamitnuto||0} · překladů modů (skryto) ${c.mod||0}</p>`;
+  if(!d.items.length){ box.innerHTML=head+'<p class="hint">Žádné nové návrhy. Hledá se při kontrolách (každá hra 1× týdně).</p>'; return; }
+  box.innerHTML=head+`<p><button class="btn small" id="wsAllNo">Zamítnout všechny zobrazené</button></p>
+  <div class="wslist">${d.items.map(w=>`<div class="wsitem" data-id="${esc(w.id)}">
+    ${w.preview?`<img src="${esc(w.preview)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`:"<div></div>"}
+    <div><b>${esc(w.app_name||"?")}</b> <span class="pill">${w.lang==="SK"?"SK":"CZ"}</span>${w.ai?' <span class="pill">AI?</span>':""}${w.wip?' <span class="pill">rozpracované</span>':""}<br>
+      <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=${esc(w.id)}" target="_blank" rel="noopener">${esc(w.title)}</a><br>
+      <span class="hint">${esc((w.description||"").slice(0,180))}</span><br>
+      <span class="hint">odběratelů ${w.subscriptions||0} · upraveno ${esc(w.updated||"?")} · vytvořeno ${esc(w.created||"?")}</span></div>
+    <div class="wsbtn"><button class="btn small primary" data-s="schvaleno">Schválit</button><button class="btn small" data-s="zamitnuto">Zamítnout</button></div>
+  </div>`).join("")}</div>`;
+  box.querySelectorAll(".wsitem button[data-s]").forEach(b=>b.onclick=async()=>{
+    const it=b.closest(".wsitem"); b.disabled=true;
+    await api("/api/workshop_set",{id:it.dataset.id,status:b.dataset.s});
+    it.remove(); S=await api("/api/status"); renderBanner();
+    if(b.dataset.s==="schvaleno"){ await refresh(); toast("Schváleno – překlad je v databázi"); }
+    if(!box.querySelector(".wsitem")) renderWorkshop();
+  });
+  $("#wsAllNo").onclick=async()=>{ const ids=[...box.querySelectorAll(".wsitem")].map(e=>e.dataset.id);
+    if(!confirm(`Zamítnout všech ${ids.length} zobrazených návrhů? Už se znovu nenabídnou.`)) return;
+    await api("/api/workshop_set",{ids,status:"zamitnuto"}); S=await api("/api/status"); renderBanner(); renderWorkshop(); };
+}
+function renderSourcesLive(){
+  const el=$("#srcTable"); if(!el||!S.sources) return;
+  if(el.contains(document.activeElement)&&document.activeElement.tagName!=="BUTTON") return;
+  const ad=S.adapters||{};
+  el.innerHTML=`<table class="t"><thead><tr><th>Zap.</th><th>Název / adresa</th><th>Typ</th><th>Parser</th><th>Výchozí metoda</th><th>Položek</th><th>Poslední kontrola</th><th></th></tr></thead><tbody>
+  ${S.sources.map(s=>`<tr>
+    <td><input type="checkbox" data-en="${s.id}" ${s.enabled?"checked":""}></td>
+    <td><b>${esc(s.name)}</b><div class="sub"><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url)}</a></div>
+      ${((S.migrations||{})[s.id]||[]).slice(-2).reverse().map(m=>`<div class="sub" title="Přesunuto ${esc(fmtTime(m.date))}: ${m.translations} překladů, ${m.suggestions} návrhů">↪ dříve ${esc(m.from)} (${esc(fmtDate(m.date))})</div>`).join("")}</td>
+    <td>${s.kind==="suggestions"?"Návrhy":"Překlady"}</td>
+    <td><select data-ad="${s.id}"><option value="auto">automaticky</option>${Object.entries(ad).map(([k,l])=>`<option value="${k}" ${s.adapter===k?"selected":""}>${esc(l)}</option>`).join("")}</select></td>
+    <td>${s.kind==="translations"?`<select data-dm="${s.id}"><option value="">—</option>${METHOD_ORDER.map(m=>`<option value="${m}" ${s.default_method===m?"selected":""}>${D.methods[m]}</option>`).join("")}</select>`:""}</td>
+    <td>${s.item_count||0}</td>
+    <td><span class="${s.last_status==="ok"?"ok":s.last_status==="chyba"?"err":"warn"}">${esc(s.last_status||"zatím ne")}</span> <span class="sub">${fmtTime(s.last_run)}</span><div class="sub">${esc(s.last_message||"")}</div></td>
+    <td style="white-space:nowrap"><button class="btn small" data-run="${s.id}" title="Jen nové a změněné položky">Zkontrolovat</button> <button class="btn small" data-full="${s.id}" title="Projde celý výpis tohoto webu znovu">Plná</button> <button class="btn small" data-mig="${s.id}" title="Web změnil adresu (doménu) – přesunout zdroj i uložené překlady na novou">Přesunout…</button> <button class="btn small danger" data-del="${s.id}">Smazat</button></td>
+  </tr>`).join("")}</tbody></table>`;
+  el.querySelectorAll("[data-en]").forEach(c=>c.onchange=async()=>{await api(`/api/sources/${c.dataset.en}`,{enabled:c.checked?1:0});S=await api("/api/status");refresh()});
+  el.querySelectorAll("[data-ad]").forEach(c=>c.onchange=async()=>{await api(`/api/sources/${c.dataset.ad}`,{adapter:c.value});toast("Uloženo")});
+  el.querySelectorAll("[data-dm]").forEach(c=>c.onchange=async()=>{await api(`/api/sources/${c.dataset.dm}`,{default_method:c.value});refresh();toast("Uloženo")});
+  el.querySelectorAll("[data-run]").forEach(b=>b.onclick=async()=>{const r=await api("/api/scan",{source_ids:[+b.dataset.run]});toast(scanMsg(r,"Kontrola spuštěna"));refreshStatus()});
+  el.querySelectorAll("[data-full]").forEach(b=>b.onclick=async()=>{const r=await api("/api/scan",{source_ids:[+b.dataset.full],full:true});toast(scanMsg(r,"Plná kontrola webu spuštěna"));refreshStatus()});
+  el.querySelectorAll("[data-mig]").forEach(b=>b.onclick=async()=>{
+    const s=S.sources.find(x=>x.id===+b.dataset.mig);
+    const url=prompt(`Přesun zdroje „${s.name}“ na nový web\n\nZadej novou adresu výpisu (celou, včetně https://).\n`+
+      `Uložené překlady se převedou na novou adresu, parser zůstane stejný a hned proběhne plná kontrola – `+
+      `co na novém webu chybí, zapíše se do Archivu pod novou adresou.\n\nSoučasná adresa: ${s.url}`, s.url);
+    if(!url||url.trim()===s.url) return;
+    if(!confirm(`Opravdu přesunout „${s.name}“\nz ${s.url}\nna ${url.trim()} ?`)) return;
+    const r=await api("/api/source_migrate",{id:s.id,url:url.trim(),scan:true});
+    if(r.error) return toast(r.error);
+    toast(`Přesunuto: ${r.translations} překladů, ${r.suggestions} návrhů`+(r.scan_started?" – plná kontrola spuštěna":" – plná kontrola proběhne při příští kontrole"));
+    // ostatní zdroje na stejné staré doméně (např. návrhy) – nabídnout přesun taky
+    const root=u=>{try{const x=new URL(u);return x.protocol+"//"+x.host}catch(e){return ""}};
+    const host=u=>{try{return new URL(u).host.replace(/^www\./,"")}catch(e){return ""}};
+    const others=S.sources.filter(x=>x.id!==s.id&&host(x.url)===host(s.url));
+    if(others.length&&confirm(`Na staré doméně jsou i další zdroje:\n${others.map(o=>"• "+o.name).join("\n")}\n\nPřesunout je taky na ${root(url.trim())}?`)){
+      for(const o of others){const nu=root(url.trim())+o.url.slice(root(o.url).length);
+        const rr=await api("/api/source_migrate",{id:o.id,url:nu,scan:false}); if(rr.error) toast(`${o.name}: ${rr.error}`)}
+      toast(`Přesunuty i další zdroje (${others.length}) – plná kontrola proběhne při příští kontrole`)}
+    S=await api("/api/status"); renderSources(); refresh(); refreshStatus()});
+  el.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{if(!confirm("Smazat zdroj i všechna jeho stažená data?"))return;await api(`/api/sources/${b.dataset.del}`,{delete:true});S=await api("/api/status");renderSources();refresh()});
+}
+
+// ----------------------------------------------------------------- log
+async function renderLog(){
+  $("#main").innerHTML=`<p class="hint">Posledních 150 kontrol jednotlivých zdrojů. Podrobný záznam je v souboru data/cestiny.log.</p><div id="lg">Načítám…</div>`;
+  const runs=await api("/api/runs");
+  $("#lg").innerHTML=`<table class="t"><thead><tr><th>Začátek</th><th>Zdroj</th><th>Výsledek</th><th>Nové</th><th>Změny</th><th>Dotazů</th><th>Zpráva</th></tr></thead><tbody>
+  ${runs.map(r=>`<tr><td class="sub">${fmtTime(r.started)}</td><td>${esc(r.source||"?")}</td><td class="${r.status==="ok"?"ok":r.status==="chyba"?"err":"warn"}">${esc(r.status)}</td><td>${r.new_count||0}</td><td>${r.changed_count||0}</td><td>${r.requests||0}</td><td class="sub">${esc(r.message||"")}</td></tr>`).join("")}</tbody></table>`;
+}
+
+// ---------------------------------------------------------------- init
+$("#btnScan").onclick=async()=>{const r=await api("/api/scan",{});toast(r.started?"Kontrola spuštěna – stahují se jen nové a změněné položky":"Kontrola už běží");refreshStatus()};
+$("#btnTheme").onclick=()=>{const cur=document.documentElement.dataset.theme||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");const n=cur==="light"?"dark":"light";document.documentElement.dataset.theme=n;save("theme",n)};
+(()=>{const t=load("theme",null);if(t)document.documentElement.dataset.theme=t})();
+function renderAbout(){
+  const v=S.version?"v"+S.version:"", a=S.author||"František *Starsoul* Pivoňka";
+  $("#appVer").textContent=v; $("#appVer").title=`Verze ${S.version||"?"} · Autor: ${a}`;
+  $("#appFoot").textContent=`Databáze češtin ${v} · Autor: ${a}`;
+  if(STATIC){
+    const X=window.DB_DATA||{};
+    $("#appFoot").innerHTML=`Databáze češtin ${esc(v)} · Autor: ${esc(a)} · Údaje pocházejí z uvedených webů – u každého překladu je odkaz na zdroj`
+      +` <span id="visits"></span>`;
+    if(X.counter){        // GoatCounter: počitadlo bez cookies; veřejný součet návštěv
+      const sc=document.createElement("script"); sc.async=true; sc.src="https://gc.zgo.at/count.js";
+      sc.dataset.goatcounter=`https://${X.counter}.goatcounter.com/count`; document.head.appendChild(sc);
+      fetch(`https://${X.counter}.goatcounter.com/counter/TOTAL.json`).then(r=>r.ok?r.json():null)
+        .then(j=>{if(j&&j.count) $("#visits").textContent=`· Návštěv: ${j.count}`}).catch(()=>{});
+    }
+  }
+}
+// Jen jedna záložka aplikace: nově otevřená (Spustit.bat, ikona v liště) dá vědět ostatním a ty se zavřou.
+// Prohlížeč neumí z webové stránky přepnout na jinou záložku, proto zůstává ta nová (je v popředí)
+// a starší se zavře; filtry, záložka a řazení se ukládají, takže nová začne ve stejném stavu.
+(()=>{
+  if(STATIC||!("BroadcastChannel" in window)) return;
+  const me=Date.now()+"-"+Math.random().toString(36).slice(2), bc=new BroadcastChannel("databaze-cestin-tab");
+  bc.onmessage=e=>{const m=e.data||{};
+    if(m.type==="hello"&&m.id!==me&&!window._retired) retire();
+  };
+  bc.postMessage({type:"hello",id:me});
+  function retire(){
+    window._retired=true; clearTimeout(refreshStatus._t);
+    try{window.close()}catch(e){}
+    setTimeout(()=>{   // prohlížeč zavření nepovolil → aspoň ukázat, že tahle záložka už neplatí
+      document.body.innerHTML=`<div style="max-width:520px;margin:18vh auto;padding:24px;text-align:center;font:15px system-ui;color:var(--text)">
+        <h2 style="margin:0 0 10px">Databáze češtin je otevřená v jiné záložce</h2>
+        <p style="color:var(--muted)">Tuhle záložku můžeš zavřít.</p>
+        <p><button class="btn primary" onclick="location.reload()">Používat tuto záložku</button></p></div>`;
+      document.title="Databáze češtin (otevřeno jinde)";
+    },400);
+  }
+})();
+(async()=>{S=await api("/api/status");renderAbout();await refresh();refreshStatus()})();
+</script>
+</body>
+</html>
