@@ -65,7 +65,9 @@ main{padding:14px 18px 40px}
 .side li.sep{padding:0;margin:4px 8px;height:1px;background:var(--line);cursor:default}
 .side li:hover{background:var(--panel2)} .side li.on{background:var(--accent);color:#fff}
 .side li span:last-child{color:var(--muted);font-size:12px} .side li.on span:last-child{color:#fff}
-@media (max-width:900px){.layout{grid-template-columns:1fr}.side{position:static;max-height:230px}}
+.layout > *{min-width:0}
+html,body{overflow-x:hidden;overflow-x:clip}   /* nic nesmí stránku rozšířit do stran (mobil pak „plave“) */
+@media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}.side{position:static;max-height:230px}}
 .list{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .row{display:grid;grid-template-columns:minmax(220px,2.2fr) minmax(150px,1.3fr) 150px 150px 118px;gap:12px;align-items:center;padding:9px 14px;border-bottom:1px solid var(--line);cursor:pointer}
 .row:hover{background:var(--panel2)}
@@ -121,8 +123,10 @@ section.box h2{margin:0 0 10px;font-size:15px}
 .form label{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;font-size:12.5px;color:var(--muted);min-width:0}
 .form input,.form select{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:7px 9px;color:var(--text)}
 .ok{color:var(--ok)} .err{color:var(--accent2)} .warn{color:var(--warn)}
-.drawer{position:fixed;top:0;right:0;bottom:0;width:min(520px,100vw);background:var(--panel);border-left:1px solid var(--line);box-shadow:var(--shadow);z-index:50;transform:translateX(100%);transition:transform .18s;overflow:auto;padding:18px 20px}
-.drawer.open{transform:none}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(520px,100vw);background:var(--panel);border-left:1px solid var(--line);box-shadow:var(--shadow);z-index:50;transform:translateX(100%);transition:transform .18s,visibility 0s .18s;visibility:hidden;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding:18px 20px}
+.drawer.open{transform:none;visibility:visible;transition:transform .18s}
+/* detail otevřený na dotykovém zařízení: seznam pod ním stojí (posouvá se jen detail) */
+html.dlock body{position:fixed;left:0;right:0;overflow:hidden}
 .drawer h2{margin:0 30px 4px 0;font-size:19px}
 .drawer .x{position:absolute;right:14px;top:12px;font-size:22px;background:none;border:0;cursor:pointer;color:var(--muted)}
 .kv{display:grid;grid-template-columns:130px 1fr;gap:6px 10px;margin:14px 0}
@@ -139,7 +143,7 @@ section.box h2{margin:0 0 10px;font-size:15px}
 .hint{color:var(--muted);font-size:12.5px}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:9px;box-shadow:var(--shadow);z-index:60;display:none}
 .also a{margin-right:8px}
-.also-b{cursor:pointer}.also-b:hover{border-color:var(--accent)}
+.also-b{cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}.also-b:hover{border-color:var(--accent)}
 .gsw{margin:6px 0 4px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel2)}
 .gsw-head{display:flex;align-items:center;gap:8px;margin-bottom:4px}
 .gsw-list{display:flex;flex-direction:column;gap:3px}.gsw-item{font:inherit;font-size:12px;text-align:left;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:3px 8px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -155,9 +159,9 @@ html.static .adm{display:none!important}
 .srcpick summary::-webkit-details-marker{display:none}
 .srclist{position:absolute;z-index:30;top:calc(100% + 4px);left:0;min-width:240px;max-height:60vh;overflow:auto;padding:10px 12px;
   background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:4px}
-@media (max-width:720px){.srclist{position:static;box-shadow:none;margin-top:6px}.srcpick{flex:1 1 100%}}
+@media (max-width:900px),(max-height:500px) and (pointer:coarse){.srclist{position:static;box-shadow:none;margin-top:6px}.srcpick{flex:1 1 100%}}
 /* ---------- mobil / úzké okno ---------- */
-@media (max-width:720px){
+@media (max-width:720px),(max-height:500px) and (pointer:coarse){
   body{font-size:15px}
   .top{padding:8px 12px;gap:8px}
   .logo{font-size:15px;gap:8px;flex:1 1 auto;min-width:0}
@@ -179,7 +183,7 @@ html.static .adm{display:none!important}
   body:not(.mf-open) .listfilters > :not(#fq):not(#fToggle){display:none}
   body.mf-open .listfilters select,body.mf-open .listfilters .btn:not(#fToggle){flex:1 1 calc(50% - 6px);max-width:none}
   body.mf-open .listfilters .chk{flex:1 1 100%}
-  .layout{grid-template-columns:1fr;gap:10px}
+  .layout{grid-template-columns:minmax(0,1fr);gap:10px}
   body:not(.mf-open) .layout .side{display:none}
   .side{position:static;max-height:55vh}
   /* řádky seznamu → karty */
@@ -192,7 +196,7 @@ html.static .adm{display:none!important}
   .row .title{word-break:break-word}
   .star{font-size:20px;padding-right:8px}
   /* detail přes celou obrazovku */
-  .drawer{width:100vw;padding:12px 14px 30px;border-left:0}
+  .drawer{width:100%;padding:12px 14px 30px;border-left:0}
   .drawer .x{position:sticky;top:0;float:right;font-size:28px;margin:-4px -6px 0 0;background:var(--panel);border-radius:50%;width:40px;height:40px;z-index:2}
   .drawer h2{font-size:18px}
   .kv{grid-template-columns:105px 1fr;gap:5px 8px}
@@ -778,7 +782,7 @@ function openDetail(id){
       <div class="kv" style="margin:6px 0">
         <div>App ID</div><div>${r.steam_appid?`<a href="https://store.steampowered.com/app/${r.steam_appid}/" target="_blank" rel="noopener">${r.steam_appid}</a>
           · <a href="https://steamdb.info/app/${r.steam_appid}/patchnotes/" target="_blank" rel="noopener">SteamDB ↗</a>
-          <span class="hint">(${esc(r.steam_appid_src||"")})</span>`:`<span class="hint">${r.steam_appid_src==="nenalezeno"?"hra na Steamu nenalezena":"zatím nespárováno"}</span>`}</div>
+          ${r.steam_appid_src?`<span class="hint">(${esc(r.steam_appid_src)})</span>`:""}`:`<span class="hint">${r.steam_appid_src==="nenalezeno"?"hra na Steamu nenalezena":"zatím nespárováno"}</span>`}</div>
         <div>Poslední aktualizace</div><div>${r.game_updated?`${esc(fmtDate(r.game_updated))}${r.game_update_url?` – <a href="${esc(r.game_update_url)}" target="_blank" rel="noopener">${esc(r.game_update_title||"patch notes")}</a>`:""}`:'<span class="hint">—</span>'}</div>
         <div class="adm">Zkontrolováno</div><div class="adm">${r.steam_checked?esc(fmtTime(r.steam_checked)):'<span class="hint">zatím ne</span>'}</div>
         ${(r.extra||{}).steam_build?`<div>Build (lokalizace.net)</div><div>hra ${esc(r.extra.steam_build)} · čeština ověřena pro ${esc(r.extra.overeny_build||"?")}</div>`:""}
@@ -803,7 +807,7 @@ function openDetail(id){
         <p class="hint">Týmové nastavení se použije u překladů, kde web metodu sám neuvádí.</p>`:""}
       <button class="btn primary" id="ovsave">Uložit</button>
     </section>`;
-  $("#drawer").classList.add("open");
+  $("#drawer").classList.add("open"); lockBg(true);
   $("#dfav").onclick=()=>toggleFav(r.id);
   $("#drawer").querySelectorAll("[data-gsw]").forEach(b=>b.onclick=()=>openDetail(+b.dataset.gsw));
   if($("#adel")) $("#adel").onclick=async()=>{if(!confirm(`Trvale smazat „${r.title}“ z archivu? Údaje se nedají obnovit (jen ze zálohy).`))return;
@@ -892,7 +896,17 @@ function switcherHtml(r){
     <div class="gsw-list">${a.map(o=>`<button class="gsw-item ${o.id===r.id?"on":""}" data-gsw="${o.id}">
       <b>${esc(o.source)}</b> · ${esc(o.team||"?")} <span class="sub">— ${esc(o.eff_method?D.methods[o.eff_method]:"neuvedeno")} · ${esc(D.states[o.eff_state]||"")}${o.src_updated?` · ⟳ ${esc(fmtDate(o.src_updated))}`:""}${o.language&&o.language!=="CS"?` · ${esc(o.language)}`:""}</span></button>`).join("")}</div></div>`;
 }
-function closeDetail(){$("#drawer").classList.remove("open");SEL=null;markSel()}
+function closeDetail(){$("#drawer").classList.remove("open");SEL=null;markSel();lockBg(false)}
+// na mobilu/tabletu zastaví při otevřeném detailu seznam pod ním (jinak se po dojetí detailu na konec začne posouvat stránka)
+function lockBg(on){
+  const h=document.documentElement, b=document.body;
+  if(on){
+    if(h.classList.contains("dlock")||!matchMedia("(max-width:720px),(pointer:coarse)").matches) return;
+    b.dataset.y=scrollY; b.style.top=(-scrollY)+"px"; h.classList.add("dlock");
+  }else if(h.classList.contains("dlock")){
+    const y=+b.dataset.y||0; h.classList.remove("dlock"); b.style.top=""; scrollTo(0,y);
+  }
+}
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeDetail();
   if((e.key==="ArrowLeft"||e.key==="ArrowRight")&&$("#drawer").classList.contains("open")&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){
     const b=$("#drawer").querySelectorAll(".gsw-head [data-gsw]")[e.key==="ArrowLeft"?0:1]; if(b){e.preventDefault();b.click()}}});
