@@ -220,7 +220,7 @@ html.static .adm{display:none!important}
 }
 </style>
 <script>window.DB_STATIC=true;</script>
-<script src="data.js?v=29b4a773f028"></script>
+<script src="data.js?v=de75df92968b"></script>
 <meta name="description" content="Přehled českých a slovenských překladů her z komunitních webů – na jednom místě, s odkazy na zdroje.">
 </head>
 <body>
@@ -999,6 +999,15 @@ function renderSources(){
   const st=S.settings||{}, au=S.autostart||{};
   $("#main").innerHTML=`
   <section class="box"><h2>Zdroje</h2><div id="srcTable"></div></section>
+  ${(S.manual_import||[]).map(m=>`<section class="box"><h2>Ruční načtení – ${esc(m.name)}</h2>
+    <p class="hint">Hosting tohoto webu blokuje automatické dotazy, proto ho aplikace sama nestáhne. Češtiny se tu mění
+    jen zřídka – stačí je občas načíst ručně ve tvém prohlížeči:</p>
+    <ol class="hint" style="margin:6px 0 10px 18px;padding:0">
+      <li>Přetáhni tlačítko <a class="btn small" href="${esc(m.bookmarklet)}" onclick="toast('Tlačítko přetáhni myší do lišty záložek');return false">Načíst ${esc(m.name)}</a> do lišty záložek prohlížeče.</li>
+      <li>Otevři <a href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.url)}</a> a klikni na tu záložku. Projde stránky češtin
+        (2 s pauza mezi stránkami, asi minuta) a uloží soubor <code>rpgcestiny.json</code> do Stažených.</li>
+      <li>Nahraj ho sem: <input type="file" accept=".json,application/json" data-mimp="${m.id}"></li>
+    </ol></section>`).join("")}
   <section class="box" id="wsBox"><h2>Návrhy ze Steam Workshopu</h2>
     <p class="hint">Češtiny a slovenčiny her nalezené na Steam Workshopu. Do databáze se dostanou až po schválení;
     zamítnuté se už nenabídnou. Překlady modů se nenabízejí.</p><div id="wsList">Načítám…</div></section>
@@ -1105,6 +1114,13 @@ function renderSources(){
     $("#bkHint").innerHTML=bk.checked?"Uloží se <b>úplná záloha pro tebe</b> – včetně klíčů a všech tvých úprav. Nikomu ji neposílej."
       :"Bez zaškrtnutí se uloží <b>základ databáze pro ostatní</b> – jen načtená data z webů, bez tvých klíčů a osobních úprav."};
   $("#fullBtn").onclick=async()=>{const r=await api("/api/scan",{full:true});toast(r.started?"Plná kontrola spuštěna":"Kontrola už běží");refreshStatus()};
+  document.querySelectorAll("[data-mimp]").forEach(inp=>inp.onchange=async e=>{const f=e.target.files[0]; if(!f) return;
+    let data; try{ data=JSON.parse(await f.text()); }catch(err){ toast("Soubor není platný JSON"); e.target.value=""; return; }
+    const r=await api("/api/manual_import",{source_id:+inp.dataset.mimp,data});
+    e.target.value="";
+    if(r.error) return toast(r.error);
+    toast(`Načteno: ${r.seen} češtin (${r.new} nových, ${r.changed} změněných)`+(r.missing?` – ${r.missing} stránek v souboru chybí`:""));
+    S=await api("/api/status"); refresh()});
   $("#restoreFile").onchange=async e=>{const f=e.target.files[0]; if(!f) return;
     const keep=$("#rsKeep")&&$("#rsKeep").checked;
     if(!confirm(`Nahradit databázi tohoto počítače zálohou „${f.name}“?\n\n${keep?"Tvoje osobní údaje (klíče, oblíbené, úpravy, funkčnost, vybrané obrázky) se převezmou do nové databáze.":"Osobní údaje se NEPŘEVEZMOU – nová databáze bude přesně podle zálohy."}\nPůvodní databáze se uloží do složky data. Aplikace se restartuje.`)){e.target.value="";return}
