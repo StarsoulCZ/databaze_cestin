@@ -217,7 +217,7 @@ html.static .adm{display:none!important}
 }
 </style>
 <script>window.DB_STATIC=true;</script>
-<script src="data.js?v=cfd7e95f63fe"></script>
+<script src="data.js?v=9bab30ace385"></script>
 <meta name="description" content="Přehled českých a slovenských překladů her z komunitních webů – na jednom místě, s odkazy na zdroje.">
 </head>
 <body>
@@ -293,7 +293,8 @@ function isNew(r){return prevViewed && (r.first_seen>prevViewed)}
 function isUpdated(r){return prevViewed && !isNew(r) && r.last_changed>prevViewed}
 function methodBadge(r){
   const m=r.eff_method; const lbl=m?(D.methods[m]||m):"Neuvedeno";
-  const heur=r.eff_method_src&&r.eff_method_src!=="web";
+  // „?“ jen u odhadu (heuristika, výchozí metoda zdroje); údaj z webu nebo opravený ručně je jistý
+  const heur=r.eff_method_src&&!["web","ručně","tým (ručně)"].includes(r.eff_method_src);
   const tip=m?("Zdroj údaje: "+(r.eff_method_src||"web")):"Web metodu překladu neuvádí";
   return `<span class="badge m-${m||"none"} ${heur?"heur":""}" title="${esc(tip)}">${esc(lbl)}${heur?" ?":""}</span>`}
 const FUNC={funguje:["✔ Funguje","f-ok"],castecne:["◐ Částečně","f-part"],nefunguje:["✖ Nefunguje","f-bad"]};
