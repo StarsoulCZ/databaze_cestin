@@ -220,7 +220,7 @@ html.static .adm{display:none!important}
 }
 </style>
 <script>window.DB_STATIC=true;</script>
-<script src="data.js?v=e2203544f211"></script>
+<script src="data.js?v=e43d44a2aee9"></script>
 <meta name="description" content="Přehled českých a slovenských překladů her z komunitních webů – na jednom místě, s odkazy na zdroje.">
 </head>
 <body>
@@ -274,6 +274,9 @@ function staticFavNews(r,seen){                       // stejná pravidla jako f
 async function staticApi(path,body){
   const X=window.DB_DATA||{}, favs=load("web_favs",{}), now=new Date().toISOString();
   if(path==="/api/data"){
+    // NOVÉ si každý návštěvník řídí sám (tlačítko „Označit vše jako viděné“, uloženo v jeho prohlížeči);
+    // při první návštěvě se jako nové ukáže to, co v databázi přibylo za posledních 7 dní
+    if(!load("web_last_viewed","")) save("web_last_viewed",new Date(Date.now()-7*864e5).toISOString());
     const mark=r=>{const f=favs[favKey(r)]; r.favorite=f?1:0; r.fav_news=f?staticFavNews(r,f.seen||f.added||""):[]; return r};
     return {translations:(X.translations||[]).map(mark),archive:(X.archive||[]).map(mark),suggestions:X.suggestions||[],
             methods:X.methods||{},states:X.states||{},last_viewed:load("web_last_viewed",""),pending_details:0};
