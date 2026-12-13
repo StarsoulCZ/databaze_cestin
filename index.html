@@ -220,7 +220,7 @@ html.static .adm{display:none!important}
 }
 </style>
 <script>window.DB_STATIC=true;</script>
-<script src="data.js?v=facfaf1621f8"></script>
+<script src="data.js?v=4ff41ba19477"></script>
 <meta name="description" content="Přehled českých a slovenských překladů her z komunitních webů – na jednom místě, s odkazy na zdroje.">
 </head>
 <body>
@@ -789,13 +789,14 @@ function openDetail(id){
       <div class="kv" style="margin:6px 0">
         <div>App ID</div><div>${r.steam_appid?`<a href="https://store.steampowered.com/app/${r.steam_appid}/" target="_blank" rel="noopener">${r.steam_appid}</a>
           · <a href="https://steamdb.info/app/${r.steam_appid}/patchnotes/" target="_blank" rel="noopener">SteamDB ↗</a>
-          ${r.steam_appid_src?`<span class="hint">(${esc(r.steam_appid_src)})</span>`:""}`:`<span class="hint">${r.steam_appid_src==="nenalezeno"?"hra na Steamu nenalezena":"zatím nespárováno"}</span>`}</div>
+          ${r.steam_appid_src?`<span class="hint">(${esc(r.steam_appid_src)})</span>`:""}`:`<span class="hint">${r.steam_appid_src==="nenalezeno"?"hra na Steamu nenalezena":r.steam_appid_src==="mimo Steam (ručně)"?"hra na Steamu není (označeno ručně – nehledá se)":"zatím nespárováno"}</span>`}</div>
         <div>Poslední aktualizace</div><div>${r.game_updated?`${esc(fmtDate(r.game_updated))}${r.game_update_url?` – <a href="${esc(r.game_update_url)}" target="_blank" rel="noopener">${esc(r.game_update_title||"patch notes")}</a>`:""}`:'<span class="hint">—</span>'}</div>
         <div class="adm">Zkontrolováno</div><div class="adm">${r.steam_checked?esc(fmtTime(r.steam_checked)):'<span class="hint">zatím ne</span>'}</div>
         ${(r.extra||{}).steam_build?`<div>Build (lokalizace.net)</div><div>hra ${esc(r.extra.steam_build)} · čeština ověřena pro ${esc(r.extra.overeny_build||"?")}</div>`:""}
       </div>
       <div class="adm"><div class="form"><label>Opravit App ID (číslo nebo odkaz na Steam; prázdné = hledat znovu)<input id="sappid" value="${r.steam_appid_src==="ručně"?r.steam_appid:""}" placeholder="${r.steam_appid||""}"></label></div>
-      <p><button class="btn" id="ssave">Uložit App ID</button> <button class="btn" id="scheck">Zkontrolovat Steam teď</button></p>
+      <p><button class="btn" id="ssave">Uložit App ID</button> <button class="btn" id="scheck">Zkontrolovat Steam teď</button>
+        <button class="btn" id="snone" title="Hra na Steamu není (nebo je tam jen jiná hra se stejným názvem) – App ID se odebere a už se nebude hledat ani kontrolovat aktualizace">Hra není na Steamu</button></p>
       <h3 style="font-size:14px;margin:14px 0 6px">Titulní obrázek</h3>
       <p><button class="btn" id="sgdbBtn" title="Vybrat obal 600×900 ze SteamGridDB">SteamGridDB – vybrat obrázek</button>
         <a class="btn small" href="https://www.steamgriddb.com/search/grids?term=${encodeURIComponent(r.title)}" target="_blank" rel="noopener">Otevřít na SteamGridDB ↗</a>
@@ -853,6 +854,8 @@ function openDetail(id){
   $("#coverUrlSave").onclick=()=>{const u=$("#coverUrl").value.trim(); if(!/^https:\/\//.test(u)) return toast("Vlož adresu obrázku začínající https://"); pickCover(u)};
   $("#ssave").onclick=async()=>{const x=await api("/api/steam_appid",{game_key:r.game_key,appid:$("#sappid").value});
     if(x.error) return toast(x.error); await refresh(); openDetail(r.id); toast(x.appid?"App ID uloženo – aktualizace se zkontroluje při příští kontrole":"App ID se příště vyhledá znovu")};
+  $("#snone").onclick=async()=>{const x=await api("/api/steam_appid",{game_key:r.game_key,none:true});
+    if(x.error) return toast(x.error); await refresh(); openDetail(r.id); toast("App ID odebráno – hra se na Steamu už nebude hledat (zrušíš zadáním App ID nebo prázdným uložením)")};
   $("#scheck").onclick=async()=>{const x=await api("/api/steam_recheck",{game_keys:[r.game_key]});
     toast(x.mode==="queued"||x.mode==="already"?"Hra přidána do běžící kontroly Steamu":"Kontrola hry na Steamu spuštěna – výsledek se ukáže za chvíli");refreshStatus()};
   $("#ovsave").onclick=async()=>{
