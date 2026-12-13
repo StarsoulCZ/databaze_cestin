@@ -183,7 +183,8 @@ html.static .adm{display:none!important}
   .filters{gap:6px}
   .listfilters input[type=search]{flex:1 1 auto;min-width:0}
   .mf-toggle{display:inline-block}
-  body:not(.mf-open) .listfilters > :not(#fq):not(#fToggle){display:none}
+  body:not(.mf-open) .listfilters > :not(#fq):not(#fToggle):not(#fReset){display:none}
+  #fReset{flex:0 0 auto}
   body.mf-open .listfilters select,body.mf-open .listfilters .btn:not(#fToggle){flex:1 1 calc(50% - 6px);max-width:none}
   body.mf-open .listfilters .chk{flex:1 1 100%}
   .layout{grid-template-columns:minmax(0,1fr);gap:10px}
@@ -504,6 +505,7 @@ function renderTranslations(){
   <div class="filters listfilters">
     <input type="search" id="fq" placeholder="Hledat hru, tým nebo překladatele…" value="${esc(F.q)}">
     <button class="btn mf-toggle" id="fToggle" type="button" aria-expanded="false">Filtry</button>
+    <button class="btn" id="fReset" type="button" title="Zruší hledání a všechny filtry (řazení, seskupení a obrázky zůstanou)" hidden>✕ Zrušit filtry</button>
     <select id="fsource"><option value="">Všechny weby</option>${sources.map(s=>`<option ${s===F.source?"selected":""}>${esc(s)}</option>`).join("")}</select>
     <details class="srcpick"><summary class="btn" title="Ve kterých webech hledat">Hledat ve webech ${(F.srcOff||[]).length?`(${sources.filter(x=>!(F.srcOff||[]).includes(x)).length}/${sources.length})`:"(vše)"}</summary>
       <div class="srclist">${sources.map(x=>`<label class="chk"><input type="checkbox" data-src="${esc(x)}" ${(F.srcOff||[]).includes(x)?"":"checked"}> ${esc(x)}</label>`).join("")}
@@ -552,7 +554,12 @@ function renderTranslations(){
     srcSet(all.map(x=>x.dataset.src));$(".srcpick summary").textContent=`Hledat ve webech (0/${all.length})`};
   // mobil: filtry a panel webů / týmů / překladatelů schované pod tlačítkem „Filtry“
   const mfCount=()=>[F.source,F.method,F.func,F.lang,F.minDl,F.onlyNew,F.team,(F.srcOff||[]).length].filter(Boolean).length;
-  const mfLabel=()=>{const n=mfCount(); $("#fToggle").textContent=(document.body.classList.contains("mf-open")?"Skrýt filtry":"Filtry")+(n?` (${n})`:"")};
+  const mfLabel=()=>{const n=mfCount(); $("#fToggle").textContent=(document.body.classList.contains("mf-open")?"Skrýt filtry":"Filtry")+(n?` (${n})`:"");
+    $("#fReset").hidden=!(n||F.q)};
+  // zrušit hledání a filtry jedním klepnutím (zobrazení – řazení, seskupení, obrázky – zůstává)
+  $("#fReset").onclick=()=>{Object.assign(F,{q:"",source:"",method:"",func:"",lang:"",minDl:0,onlyNew:false,team:"",srcOff:[],favNews:false});
+    save("filters",F);limit=300;const open=document.body.classList.contains("mf-open");renderTranslations();
+    document.body.classList.toggle("mf-open",open);renderList._mf&&renderList._mf();toast("Filtry zrušeny")};
   $("#fToggle").onclick=()=>{document.body.classList.toggle("mf-open");
     $("#fToggle").setAttribute("aria-expanded",document.body.classList.contains("mf-open"));mfLabel()};
   mfLabel(); renderList._mf=mfLabel;
