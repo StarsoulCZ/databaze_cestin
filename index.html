@@ -184,7 +184,8 @@ html.static .adm{display:none!important}
   .listfilters input[type=search]{flex:1 1 auto;min-width:0}
   .mf-toggle{display:inline-block}
   body:not(.mf-open) .listfilters > :not(#fq):not(#fToggle):not(#fReset){display:none}
-  #fReset{flex:0 0 auto}
+  /* na konci řady filtrů (počítač); na mobilu hned pod hledáním a tlačítkem Filtry */
+  #fq,#fToggle{order:-2} #fReset{order:-1;flex:0 0 auto}
   body.mf-open .listfilters select,body.mf-open .listfilters .btn:not(#fToggle){flex:1 1 calc(50% - 6px);max-width:none}
   body.mf-open .listfilters .chk{flex:1 1 100%}
   .layout{grid-template-columns:minmax(0,1fr);gap:10px}
@@ -221,7 +222,7 @@ html.static .adm{display:none!important}
 }
 </style>
 <script>window.DB_STATIC=true;</script>
-<script src="data.js?v=3be361e37462"></script>
+<script src="data.js?v=5caedf882f5b"></script>
 <meta name="description" content="Přehled českých a slovenských překladů her z komunitních webů – na jednom místě, s odkazy na zdroje.">
 </head>
 <body>
@@ -505,7 +506,6 @@ function renderTranslations(){
   <div class="filters listfilters">
     <input type="search" id="fq" placeholder="Hledat hru, tým nebo překladatele…" value="${esc(F.q)}">
     <button class="btn mf-toggle" id="fToggle" type="button" aria-expanded="false">Filtry</button>
-    <button class="btn" id="fReset" type="button" title="Zruší hledání a všechny filtry (řazení, seskupení a obrázky zůstanou)" hidden>✕ Zrušit filtry</button>
     <select id="fsource"><option value="">Všechny weby</option>${sources.map(s=>`<option ${s===F.source?"selected":""}>${esc(s)}</option>`).join("")}</select>
     <details class="srcpick"><summary class="btn" title="Ve kterých webech hledat">Hledat ve webech ${(F.srcOff||[]).length?`(${sources.filter(x=>!(F.srcOff||[]).includes(x)).length}/${sources.length})`:"(vše)"}</summary>
       <div class="srclist">${sources.map(x=>`<label class="chk"><input type="checkbox" data-src="${esc(x)}" ${(F.srcOff||[]).includes(x)?"":"checked"}> ${esc(x)}</label>`).join("")}
@@ -535,6 +535,7 @@ function renderTranslations(){
       <button class="btn small" id="bfavsteam" title="Hned zkontroluje aktualizace všech oblíbených her na Steamu">Zkontrolovat oblíbené na Steamu</button>`:
     `<button class="btn small" id="bseen" title="Odznaky NOVÉ se příště zobrazí jen u dalších přírůstků">Označit vše jako viděné</button>`}
     <a class="btn small adm" id="bcsv" href="#">Export CSV</a>
+    <button class="btn small" id="fReset" type="button" title="Zruší hledání a všechny filtry (řazení, seskupení a obrázky zůstanou)" hidden>✕ Zrušit filtry</button>
   </div>
   <div class="layout"><div class="side" id="side"></div><div id="res"></div></div>`;
   if(!SORTS[F.sort]||(F.sort==="progress"&&tab!=="wip")){F.sort="changed";F.dir="desc"}
