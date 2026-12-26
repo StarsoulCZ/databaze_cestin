@@ -222,7 +222,7 @@ html.static .adm{display:none!important}
 }
 </style>
 <script>window.DB_STATIC=true;</script>
-<script src="data.js?v=8d6ccfa510e2"></script>
+<script src="data.js?v=27de191d4035"></script>
 <meta name="description" content="Přehled českých a slovenských překladů her z komunitních webů – na jednom místě, s odkazy na zdroje.">
 </head>
 <body>
@@ -738,6 +738,17 @@ function markSel(){
   const hit=rows.filter(e=>+e.dataset.id===SEL.id);
   (hit.length?hit:rows.filter(e=>SEL.game&&e.dataset.game===SEL.game)).forEach(e=>e.classList.add("sel"));
 }
+function mergeHtml(r){
+  const names=new Map();
+  (D.byKey[r.game_key]||[]).forEach(o=>{if(!names.has(o.name_key)) names.set(o.name_key,o)});
+  if(!names.has(r.name_key)) names.set(r.name_key,r);
+  let h=names.size>1?`<p class="hint">Různě zapsané názvy vedené jako jedna hra:</p><ul style="margin:4px 0 10px;padding-left:20px">${[...names.values()].map(o=>
+    `<li>${esc(o.title)}${o.merge_why&&o.name_key!==r.game_key?` <span class="hint">(${esc(o.merge_why)})</span>`:""}</li>`).join("")}</ul>`
+    :`<p class="hint">${r.merge_manual?"Název je ručně držený zvlášť.":"Názvy z různých webů se spojují samy podle Steamu a podobnosti názvu. Když se to nepovede, spoj je tady."}</p>`;
+  const btn=(names.size>1?`<button class="btn small" id="mgSplit" title="„${esc(r.title)}“ se bude vést jako samostatná hra">Oddělit tento název</button> `:"")
+    +(r.merge_manual?'<button class="btn small" id="mgAuto">Vrátit automatické párování</button>':"");
+  return h+(btn?`<p>${btn}</p>`:"");
+}
 function openDetail(id){
   const r=findRow(id); if(!r) return;
   SEL={id:r.id,game:r.game_key||""}; markSel();
@@ -813,6 +824,11 @@ function openDetail(id){
       <div class="form"><label>…nebo vlož adresu obrázku (např. zkopírovanou ze SteamGridDB)<span class="keyrow">
         <input id="coverUrl" placeholder="https://cdn2.steamgriddb.com/grid/…"><button type="button" class="btn small" id="coverUrlSave">Použít</button></span></label></div></div>
     </section>
+    <section class="box adm"><h2>Spojení stejné hry</h2>${mergeHtml(r)}
+      <div class="form"><label style="grid-column:1/-1">Je to stejná hra jako… (název jiné hry v databázi)<span class="keyrow">
+        <input id="mgName" list="mgList" placeholder="začni psát název"><button type="button" class="btn small" id="mgSave">Spojit</button></span></label></div>
+      <datalist id="mgList"></datalist>
+    </section>
     <section class="box adm"><h2>Ruční úprava</h2>
       <div class="form">
         <label>Metoda tohoto překladu<select id="ovm">${mOpts}</select></label>
@@ -860,6 +876,13 @@ function openDetail(id){
     toast(`Engine: ${x.engine}${x.version?" "+x.version:""}${x.detail?" ("+x.detail+")":""}`)};
   if($("#sgdbReset")) $("#sgdbReset").onclick=()=>pickCover(null);
   $("#coverUrlSave").onclick=()=>{const u=$("#coverUrl").value.trim(); if(!/^https:\/\//.test(u)) return toast("Vlož adresu obrázku začínající https://"); pickCover(u)};
+  const merge=async(body,msg)=>{const x=await api("/api/game_merge",{id:r.id,...body}); if(x.error) return toast(x.error);
+    await refresh(); openDetail(r.id); toast(msg)};
+  $("#mgName").onfocus=()=>{if(!$("#mgList").children.length) $("#mgList").innerHTML=[...new Set(D.translations.map(o=>o.title))]
+    .sort((a,b)=>a.localeCompare(b,"cs")).map(t=>`<option value="${esc(t)}">`).join("")};
+  $("#mgSave").onclick=()=>{const t=$("#mgName").value.trim(); if(!t) return toast("Napiš název hry"); merge({with:t},"Hry spojeny")};
+  if($("#mgSplit")) $("#mgSplit").onclick=()=>merge({split:true},"Název oddělen – vede se jako samostatná hra");
+  if($("#mgAuto")) $("#mgAuto").onclick=()=>merge({auto:true},"Platí zase automatické párování");
   $("#ssave").onclick=async()=>{const x=await api("/api/steam_appid",{game_key:r.game_key,appid:$("#sappid").value});
     if(x.error) return toast(x.error); await refresh(); openDetail(r.id); toast(x.appid?"App ID uloženo – aktualizace se zkontroluje při příští kontrole":"App ID se příště vyhledá znovu")};
   $("#snone").onclick=async()=>{const x=await api("/api/steam_appid",{game_key:r.game_key,none:true});
