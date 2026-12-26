@@ -222,7 +222,7 @@ html.static .adm{display:none!important}
 }
 </style>
 <script>window.DB_STATIC=true;</script>
-<script src="data.js?v=11f33dcee91f"></script>
+<script src="data.js?v=282f2503a5b2"></script>
 <meta name="description" content="Přehled českých a slovenských překladů her z komunitních webů – na jednom místě, s odkazy na zdroje.">
 </head>
 <body>
@@ -1038,8 +1038,8 @@ function renderSources(){
     jen zřídka – stačí je občas načíst ručně ve tvém prohlížeči:</p>
     <ol class="hint" style="margin:6px 0 10px 18px;padding:0">
       <li>Přetáhni tlačítko <a class="btn small" href="${esc(m.bookmarklet)}" onclick="toast('Tlačítko přetáhni myší do lišty záložek');return false">Načíst ${esc(m.name)}</a> do lišty záložek prohlížeče.</li>
-      <li>Otevři <a href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.url)}</a> a klikni na tu záložku. Projde stránky češtin
-        (2 s pauza mezi stránkami, asi minuta) a uloží soubor <code>rpgcestiny.json</code> do Stažených.</li>
+      <li>Otevři <a href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.url)}</a> a klikni na tu záložku. Projde stránky s češtinami
+        (2 s pauza mezi stránkami, nejvýš asi minuta) a uloží soubor <code>${esc(m.file)}</code> do Stažených.</li>
       <li>Nahraj ho sem: <input type="file" accept=".json,application/json" data-mimp="${m.id}"></li>
     </ol></section>`).join("")}
   <section class="box" id="wsBox"><h2>Návrhy ze Steam Workshopu</h2>
